@@ -122,8 +122,22 @@
           @locate="locateSelectedCall"
         />
 
+        <CallToolbar
+          :query="viewStore.query"
+          :types="viewStore.types"
+          :statuses="viewStore.statuses"
+          :fold-mode="viewStore.foldMode"
+          :matched-count="visibleCalls.length"
+          :total-count="trace.calls.length"
+          @update-query="updateQuery"
+          @update-filter="updateFilter"
+          @update:fold-mode="updateFoldMode"
+          @clear="clearCallFilters"
+        />
+
         <TraceOverview
           :trace="trace"
+          :calls="visibleCalls"
           :selected-call-id="traceStore.selectedCallId"
           @seek="seekTimeline"
         />
@@ -131,10 +145,17 @@
         <TurnTimeline
           ref="timelineRef"
           :trace="trace"
+          :visible-calls="visibleCalls"
           :time-mode="viewStore.timeMode"
+          :fold-mode="viewStore.foldMode"
+          :folded-turn-ids="[...viewStore.foldedTurnIds]"
+          :collapsed-tool-turn-ids="[...viewStore.collapsedToolTurnIds]"
           :zoom="viewStore.zoom"
           :selected-call-id="traceStore.selectedCallId"
           @select-call="handleSelectCall"
+          @toggle-turn="viewStore.toggleTurnFold"
+          @toggle-tool-group="toggleToolGroup"
+          @clear-filter="clearCallFilters"
         />
       </template>
     </div>
@@ -143,6 +164,8 @@
       <CallDetailPanel
         :call="traceStore.selectedCall"
         :trace="traceStore.trace"
+        :hidden-by-filter="selectionHiddenByFilter"
+        :hidden-by-fold="selectionHiddenByFold"
       />
     </template>
   </AppShell>
@@ -157,6 +180,12 @@ import StatePanel from '../../components/common/StatePanel.vue';
 import CatalogWarningBanner from '../../components/common/CatalogWarningBanner.vue';
 import NavigationPanel from '../../components/layout/NavigationPanel.vue';
 import CallDetailPanel from '../call/CallDetailPanel.vue';
+import CallToolbar from '../call/CallToolbar.vue';
+import {
+  filterCalls,
+  hasActiveCallFilter,
+  type CallFilterPreset
+} from '../call/call-view';
 import TraceSummary from './TraceSummary.vue';
 import TraceToolbar from './TraceToolbar.vue';
 import TraceOverview from './TraceOverview.vue';
@@ -188,6 +217,40 @@ const trace = computed(() => traceStore.trace);
 const summary = computed(() =>
   trace.value ? deriveTraceSummary(trace.value) : null
 );
+const visibleCalls = computed(() =>
+  trace.value
+    ? filterCalls(trace.value.calls, {
+        types: viewStore.types,
+        statuses: viewStore.statuses,
+        query: viewStore.query
+      })
+    : []
+);
+const selectionHiddenByFilter = computed(() => {
+  if (!traceStore.selectedCallId || !trace.value) {
+    return false;
+  }
+  return !visibleCalls.value.some(
+    (call) => call.id === traceStore.selectedCallId
+  );
+});
+const selectionHiddenByFold = computed(() => {
+  const selected = traceStore.selectedCall;
+  if (!selected) {
+    return false;
+  }
+  if (
+    viewStore.foldMode === 'turn' &&
+    viewStore.foldedTurnIds.has(selected.turnId)
+  ) {
+    return true;
+  }
+  return (
+    viewStore.foldMode === 'tool-call' &&
+    selected.type === 'tool' &&
+    viewStore.collapsedToolTurnIds.has(selected.turnId)
+  );
+});
 const catalogWarnings = computed<CatalogWarning[]>(() => {
   const byKey = new Map<string, CatalogWarning>();
   for (const warning of [
@@ -248,7 +311,7 @@ async function syncFromRoute(): Promise<void> {
   const sequence = ++syncSequence;
   navigationOpen.value = false;
   detailOpen.value = false;
-  viewStore.resetFilters();
+  viewStore.resetForTrace();
 
   if (isExampleRoute.value) {
     traceStore.reset();
@@ -302,6 +365,7 @@ async function loadTrace(traceId: string, sequence: number): Promise<void> {
       }
     });
   }
+  syncFoldMode();
 }
 
 async function handleSelectSession(sessionId: string): Promise<void> {
@@ -342,6 +406,78 @@ async function handleSelectTrace(traceId: string): Promise<void> {
 function handleSelectCall(callId: string): void {
   traceStore.selectCall(callId);
   detailOpen.value = true;
+}
+
+function updateQuery(query: string): void {
+  viewStore.query = query;
+  syncResultScope();
+}
+
+function updateFilter(preset: CallFilterPreset): void {
+  viewStore.setFilterPreset(preset);
+  syncResultScope();
+}
+
+function clearCallFilters(): void {
+  viewStore.resetFilters();
+}
+
+function updateFoldMode(mode: 'turn' | 'tool-call'): void {
+  if (viewStore.foldMode === mode) {
+    return;
+  }
+  viewStore.setFoldMode(mode);
+  syncFoldMode();
+}
+
+function syncFoldMode(): void {
+  if (viewStore.foldMode === 'tool-call' && trace.value) {
+    viewStore.collapseAllToolGroups(
+      trace.value,
+      traceStore.selectedCallId
+    );
+  } else {
+    viewStore.clearToolGroupFolds();
+  }
+  syncResultScope();
+}
+
+function toggleToolGroup(turnId: string): void {
+  if (viewStore.collapsedToolTurnIds.has(turnId)) {
+    const snapshot = viewStore.expandToolGroup(turnId);
+    if (
+      snapshot?.selectedCallId &&
+      trace.value?.calls.some(
+        (call) => call.id === snapshot.selectedCallId
+      )
+    ) {
+      traceStore.selectCall(snapshot.selectedCallId);
+      detailOpen.value = true;
+    }
+    return;
+  }
+
+  const turnCalls = visibleCalls.value.filter(
+    (call) => call.turnId === turnId && call.type === 'tool'
+  );
+  viewStore.collapseToolGroup(
+    turnId,
+    turnCalls,
+    traceStore.selectedCallId
+  );
+}
+
+function syncResultScope(): void {
+  const active = hasActiveCallFilter({
+    types: viewStore.types,
+    statuses: viewStore.statuses,
+    query: viewStore.query
+  });
+  viewStore.isPartialResult =
+    active &&
+    visibleCalls.value.length !== (trace.value?.calls.length ?? 0);
+  viewStore.zeroResult =
+    active && visibleCalls.value.length === 0;
 }
 
 function locateSelectedCall(): void {

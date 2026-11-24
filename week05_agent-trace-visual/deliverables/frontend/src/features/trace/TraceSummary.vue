@@ -26,7 +26,7 @@
     <article class="summary-card">
       <span>工具调用</span>
       <strong>{{ summary.toolCallCount }}</strong>
-      <small>可折叠能力预留</small>
+      <small>仅工具可折叠</small>
     </article>
     <article
       class="summary-card"

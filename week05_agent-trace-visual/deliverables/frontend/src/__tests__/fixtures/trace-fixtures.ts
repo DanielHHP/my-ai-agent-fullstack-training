@@ -19,8 +19,13 @@ export function makeModelCall(options: {
   startMs: number;
   durationMs: number;
   model?: string;
+  provider?: string;
+  ttftMs?: number | null;
+  firstOutputType?: 'thinking' | 'text' | 'tool_call' | 'unknown';
   status?: CallStatus;
   parentCallId?: string | null;
+  inputSummary?: string;
+  outputSummary?: string;
 }): Call {
   return {
     id: options.id,
@@ -31,15 +36,18 @@ export function makeModelCall(options: {
     startedAt: at(options.startMs),
     durationMs: options.durationMs,
     status: options.status ?? 'success',
-    inputSummary: '',
-    outputSummary: '',
+    inputSummary: options.inputSummary ?? '',
+    outputSummary: options.outputSummary ?? '',
     errorSummary: options.status === 'failed' ? 'failed' : null,
     type: 'model',
     model: {
-      provider: 'test-provider',
+      provider: options.provider ?? 'test-provider',
       model: options.model ?? 'model-a',
-      ttftMs: Math.min(100, options.durationMs),
-      firstOutputType: 'text',
+      ttftMs:
+        options.ttftMs === undefined
+          ? Math.min(100, options.durationMs)
+          : options.ttftMs,
+      firstOutputType: options.firstOutputType ?? 'text',
       generationMs: options.durationMs,
       usage: {
         input: 10,
@@ -62,6 +70,10 @@ export function makeToolCall(options: {
   name?: string;
   status?: CallStatus;
   parentCallId?: string | null;
+  argumentsSummary?: string;
+  resultSummary?: string;
+  errorSummary?: string | null;
+  rawRef?: string | null;
 }): Call {
   return {
     id: options.id,
@@ -72,16 +84,20 @@ export function makeToolCall(options: {
     startedAt: at(options.startMs),
     durationMs: options.durationMs,
     status: options.status ?? 'success',
-    inputSummary: '',
-    outputSummary: '',
-    errorSummary: options.status === 'failed' ? 'failed' : null,
+    inputSummary: options.argumentsSummary ?? '',
+    outputSummary: options.resultSummary ?? '',
+    errorSummary:
+      options.errorSummary ??
+      (options.status === 'failed' ? 'failed' : null),
     type: 'tool',
     tool: {
       toolName: options.name ?? 'read',
-      argumentsSummary: '',
-      resultSummary: '',
-      errorSummary: options.status === 'failed' ? 'failed' : null,
-      rawRef: null
+      argumentsSummary: options.argumentsSummary ?? '',
+      resultSummary: options.resultSummary ?? '',
+      errorSummary:
+        options.errorSummary ??
+        (options.status === 'failed' ? 'failed' : null),
+      rawRef: options.rawRef ?? null
     }
   };
 }
@@ -112,6 +128,7 @@ export function createTraceFixture(options: {
   startedAt?: string;
   endedAt?: string | null;
   summary?: Partial<TraceSummary>;
+  relations?: TraceView['relations'];
 }): TraceView {
   const modelCallCount = options.calls.filter(
     (call) => call.type === 'model'
@@ -154,7 +171,7 @@ export function createTraceFixture(options: {
     },
     turns: options.turns,
     calls: options.calls,
-    relations: []
+    relations: options.relations ?? []
   };
 }
 
@@ -309,5 +326,101 @@ export function createTraceWithCallCount(callCount: number): TraceView {
       totalDurationMs: durationMs,
       mainModel: 'model-a'
     }
+  });
+}
+
+export function createTask003InteractionTrace(): TraceView {
+  const calls = [
+    makeModelCall({
+      id: 'model-1',
+      turnId: 'turn-1',
+      startMs: 0,
+      durationMs: 900,
+      provider: 'deepseek',
+      model: 'deepseek-flash',
+      inputSummary: 'Inspect docs/README.md',
+      outputSummary: 'I will read the file.'
+    }),
+    makeToolCall({
+      id: 'tool-read',
+      turnId: 'turn-1',
+      startMs: 150,
+      durationMs: 220,
+      name: 'read',
+      parentCallId: 'model-1',
+      argumentsSummary: '{"path":"docs/README.md"}',
+      resultSummary: 'README content',
+      rawRef: 'raw/trace/tool-read.raw.json'
+    }),
+    makeToolCall({
+      id: 'tool-shell',
+      turnId: 'turn-1',
+      startMs: 180,
+      durationMs: 260,
+      name: 'bash',
+      argumentsSummary: '{"command":"npm test"}',
+      resultSummary: 'tests passed',
+      rawRef: 'raw/trace/tool-shell.raw.json'
+    }),
+    makeToolCall({
+      id: 'tool-failed',
+      turnId: 'turn-1',
+      startMs: 320,
+      durationMs: 180,
+      name: 'write',
+      status: 'failed',
+      argumentsSummary: '{"path":"src/blocked.ts"}',
+      resultSummary: 'permission denied',
+      errorSummary: 'EACCES: permission denied'
+    }),
+    makeModelCall({
+      id: 'model-2',
+      turnId: 'turn-2',
+      startMs: 1_200,
+      durationMs: 1_100,
+      provider: 'openai',
+      model: 'gpt-test',
+      ttftMs: null,
+      firstOutputType: 'unknown',
+      inputSummary: 'Summarize results',
+      outputSummary: 'Done'
+    })
+  ];
+
+  return createTraceFixture({
+    turns: [
+      makeTurn({
+        id: 'turn-1',
+        index: 1,
+        startMs: 0,
+        durationMs: 1_000,
+        callIds: ['model-1', 'tool-read', 'tool-shell', 'tool-failed']
+      }),
+      makeTurn({
+        id: 'turn-2',
+        index: 2,
+        startMs: 1_100,
+        durationMs: 1_300,
+        callIds: ['model-2']
+      })
+    ],
+    calls,
+    endedAt: at(2_500),
+    summary: {
+      totalDurationMs: 2_500,
+      mainModel: 'deepseek-flash'
+    },
+    relations: [
+      {
+        kind: 'parent-child',
+        callIds: ['model-1', 'tool-read'],
+        evidence: 'nestedCalls'
+      },
+      {
+        kind: 'parallel',
+        callIds: ['tool-read', 'tool-shell'],
+        evidence: 'time-overlap'
+      }
+    ]
   });
 }

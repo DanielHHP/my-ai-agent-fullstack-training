@@ -32,6 +32,22 @@
     </div>
 
     <div
+      v-if="effectiveVisibleCalls.length === 0"
+      class="turn-timeline__zero"
+      role="status"
+    >
+      <strong>未找到匹配调用</strong>
+      <span>Trace 汇总和时间范围仍保留全量数据。</span>
+      <button
+        type="button"
+        @click="$emit('clear-filter')"
+      >
+        清空筛选
+      </button>
+    </div>
+
+    <div
+      v-else
       ref="timelineScroll"
       class="turn-timeline__scroll"
     >
@@ -43,9 +59,34 @@
           v-for="group in activeGroups"
           :key="`${group.id}-${group.continuation}`"
           class="turn-group"
+          :data-turn-id="group.id"
         >
           <header class="turn-group__header">
-            <div>
+            <button
+              v-if="foldMode === 'turn'"
+              type="button"
+              class="turn-group__fold"
+              :aria-expanded="!isTurnFolded(group)"
+              :aria-controls="`turn-calls-${group.id}`"
+              @click="$emit('toggle-turn', group.id)"
+            >
+              <span>
+                <span class="turn-group__eyebrow">
+                  {{ group.turn ? `Turn ${group.turn.index}` : '归属异常' }}
+                  <span v-if="group.totalParts > 1">
+                    · 分段 {{ group.continuation }}/{{ group.totalParts }}
+                  </span>
+                </span>
+                <strong>{{ group.label }}</strong>
+              </span>
+              <span aria-hidden="true">
+                {{ isTurnFolded(group) ? '展开' : '折叠' }}
+              </span>
+            </button>
+            <div
+              v-else
+              class="turn-group__static-title"
+            >
               <p class="turn-group__eyebrow">
                 {{ group.turn ? `Turn ${group.turn.index}` : '归属异常' }}
                 <span v-if="group.totalParts > 1">
@@ -54,6 +95,7 @@
               </p>
               <h3>{{ group.label }}</h3>
             </div>
+
             <div class="turn-group__meta">
               <span>{{ group.calls.length }} Call</span>
               <span v-if="group.turn">
@@ -69,20 +111,65 @@
           </header>
 
           <p
-            v-if="group.calls.length === 0"
-            class="turn-group__empty"
+            v-if="selectedInFoldedContent(group)"
+            class="turn-group__selected-hint"
+            role="status"
           >
-            此 Turn 没有调用记录。
+            已选中调用在折叠内容中
           </p>
-          <TimelineCallRow
-            v-for="call in group.calls"
-            :key="call.id"
-            :call="call"
-            :layout="layoutFor(call.id)"
-            :selected="call.id === selectedCallId"
-            :parent-name="parentName(call)"
-            @select="$emit('select-call', $event)"
-          />
+
+          <div
+            v-if="!isTurnFolded(group)"
+            :id="`turn-calls-${group.id}`"
+            class="turn-group__calls"
+          >
+            <TimelineCallRow
+              v-for="call in modelCalls(group)"
+              :key="call.id"
+              :call="call"
+              :layout="layoutFor(call.id)"
+              :selected="call.id === selectedCallId"
+              :parent-name="parentName(call)"
+              @select="$emit('select-call', $event)"
+            />
+
+            <button
+              v-if="foldMode === 'tool-call' && toolCalls(group).length > 0"
+              type="button"
+              class="tool-fold-summary"
+              :aria-expanded="!isToolGroupFolded(group.id)"
+              :aria-controls="`turn-tools-${group.id}`"
+              @click="$emit('toggle-tool-group', group.id)"
+            >
+              <span>
+                <strong>{{ toolCalls(group).length }} 个工具调用</strong>
+                <small>
+                  {{ isToolGroupFolded(group.id) ? '点击恢复折叠前的调用与选中状态' : '点击收起工具调用，模型调用始终显示' }}
+                </small>
+              </span>
+              <span aria-hidden="true">
+                {{ isToolGroupFolded(group.id) ? '展开' : '收起' }}
+              </span>
+            </button>
+
+            <div
+              v-if="
+                foldMode !== 'tool-call' ||
+                  !isToolGroupFolded(group.id)
+              "
+              :id="`turn-tools-${group.id}`"
+            >
+              <TimelineCallRow
+                v-for="call in toolCalls(group)"
+                :key="call.id"
+                :call="call"
+                :layout="layoutFor(call.id)"
+                :selected="call.id === selectedCallId"
+                :parent-name="parentName(call)"
+                @select="$emit('select-call', $event)"
+              />
+            </div>
+          </div>
         </section>
       </div>
     </div>
@@ -92,7 +179,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import type { Call, TraceView } from '@pi-trace-visual/shared';
-import type { TimeMode } from '../../stores/view';
+import type { FoldMode, TimeMode } from '../../stores/view';
 import TimelineCallRow from './TimelineCallRow.vue';
 import {
   calculateTimelineLayout,
@@ -103,27 +190,54 @@ import {
   segmentTurnGroups,
   SEGMENT_CALL_LIMIT,
   statusLabel,
-  type TimelineCallLayout
+  type TimelineCallLayout,
+  type TurnCallGroup
 } from './trace-data';
 
-const props = defineProps<{
-  trace: TraceView;
-  timeMode: TimeMode;
-  zoom: number;
-  selectedCallId: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    trace: TraceView;
+    visibleCalls?: Call[];
+    timeMode: TimeMode;
+    foldMode?: FoldMode;
+    foldedTurnIds?: string[];
+    collapsedToolTurnIds?: string[];
+    zoom: number;
+    selectedCallId: string | null;
+  }>(),
+  {
+    visibleCalls: undefined,
+    foldMode: 'turn',
+    foldedTurnIds: () => [],
+    collapsedToolTurnIds: () => []
+  }
+);
 
 defineEmits<{
   'select-call': [callId: string];
+  'toggle-turn': [turnId: string];
+  'toggle-tool-group': [turnId: string];
+  'clear-filter': [];
 }>();
 
 const timelineScroll = ref<HTMLElement | null>(null);
 const activeSegmentIndex = ref(0);
 
-const layout = computed(() =>
-  calculateTimelineLayout(props.trace, props.timeMode)
+const effectiveVisibleCalls = computed(
+  () => props.visibleCalls ?? props.trace.calls
 );
-const allGroups = computed(() => groupCallsByTurn(props.trace));
+const layout = computed(() =>
+  calculateTimelineLayout(
+    props.trace,
+    props.timeMode,
+    effectiveVisibleCalls.value
+  )
+);
+const allGroups = computed(() =>
+  groupCallsByTurn(props.trace, effectiveVisibleCalls.value).filter(
+    (group) => group.calls.length > 0
+  )
+);
 const segments = computed(() =>
   segmentTurnGroups(
     allGroups.value,
@@ -170,18 +284,35 @@ watch(
   }
 );
 
-function layoutFor(callId: string): TimelineCallLayout {
-  return (
-    layout.value.byCallId.get(callId) ?? {
-      call: props.trace.calls.find((call) => call.id === callId) as Call,
-      startOffsetMs: 0,
-      leftPercent: 0,
-      widthPercent: 0,
-      stepIndex: 0,
-      stepCount: 0,
-      parallelGroupSize: 1
+watch(
+  () => allGroups.value.length,
+  () => {
+    if (activeSegmentIndex.value >= segments.value.length) {
+      activeSegmentIndex.value = 0;
     }
+  }
+);
+
+function layoutFor(callId: string): TimelineCallLayout {
+  const found = layout.value.byCallId.get(callId);
+  if (found) {
+    return found;
+  }
+  const call = effectiveVisibleCalls.value.find(
+    (candidate) => candidate.id === callId
   );
+  if (!call) {
+    throw new Error(`VISIBLE_CALL_LAYOUT_MISSING:${callId}`);
+  }
+  return {
+    call,
+    startOffsetMs: 0,
+    leftPercent: 0,
+    widthPercent: 0,
+    stepIndex: 0,
+    stepCount: 0,
+    parallelGroupSize: 1
+  };
 }
 
 function parentName(call: Call): string | null {
@@ -191,6 +322,43 @@ function parentName(call: Call): string | null {
   return (
     props.trace.calls.find((candidate) => candidate.id === call.parentCallId)
       ?.name ?? call.parentCallId
+  );
+}
+
+function modelCalls(group: TurnCallGroup): Call[] {
+  return group.calls.filter((call) => call.type === 'model');
+}
+
+function toolCalls(group: TurnCallGroup): Call[] {
+  return group.calls.filter((call) => call.type === 'tool');
+}
+
+function isTurnFolded(group: TurnCallGroup): boolean {
+  return (
+    props.foldMode === 'turn' &&
+    props.foldedTurnIds.includes(group.id)
+  );
+}
+
+function isToolGroupFolded(turnId: string): boolean {
+  return (
+    props.foldMode === 'tool-call' &&
+    props.collapsedToolTurnIds.includes(turnId)
+  );
+}
+
+function selectedInFoldedContent(group: TurnCallGroup): boolean {
+  if (!props.selectedCallId || !group.calls.some(
+    (call) => call.id === props.selectedCallId
+  )) {
+    return false;
+  }
+  if (isTurnFolded(group)) {
+    return true;
+  }
+  return (
+    isToolGroupFolded(group.id) &&
+    toolCalls(group).some((call) => call.id === props.selectedCallId)
   );
 }
 
@@ -308,6 +476,36 @@ defineExpose({
   opacity: 0.45;
 }
 
+.turn-timeline__zero {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 2rem 1rem;
+  color: #657286;
+  text-align: center;
+}
+
+.turn-timeline__zero strong {
+  color: #314156;
+  font-size: 0.86rem;
+}
+
+.turn-timeline__zero span {
+  font-size: 0.74rem;
+}
+
+.turn-timeline__zero button {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #b8c7da;
+  border-radius: 0.45rem;
+  background: #f8fafc;
+  color: #315b91;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .turn-timeline__scroll {
   overflow: auto;
   max-height: min(68vh, 52rem);
@@ -326,7 +524,7 @@ defineExpose({
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0.68rem 0.8rem;
+  padding: 0.55rem 0.8rem;
   border-top: 1px solid #dfe4eb;
   border-bottom: 1px solid #dfe4eb;
   background: #edf1f5;
@@ -336,22 +534,52 @@ defineExpose({
   border-top: 0;
 }
 
+.turn-group__fold {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.18rem 0;
+  border: 0;
+  background: transparent;
+  color: #2f4056;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.turn-group__fold > span:first-child,
+.turn-group__static-title {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.turn-group__fold > span:last-child {
+  color: #3e628e;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
 .turn-group__eyebrow,
-.turn-group__header h3 {
+.turn-group__static-title h3 {
   margin: 0;
 }
 
 .turn-group__eyebrow {
   color: #6a778a;
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.turn-group__header h3 {
-  margin-top: 0.16rem;
-  font-size: 0.85rem;
+.turn-group__fold strong,
+.turn-group__static-title h3 {
+  color: #2d3c50;
+  font-size: 0.83rem;
 }
 
 .turn-group__meta {
@@ -385,11 +613,54 @@ defineExpose({
   color: #5e697b;
 }
 
-.turn-group__empty {
+.turn-group__selected-hint {
   margin: 0;
-  padding: 0.8rem;
-  color: #788497;
-  font-size: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  border-bottom: 1px solid #d7e0eb;
+  background: #f5f8fc;
+  color: #48617f;
+  font-size: 0.7rem;
+}
+
+.tool-fold-summary {
+  display: flex;
+  width: 100%;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.62rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid #e2e7ed;
+  background: #f7faf8;
+  color: #2e5945;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-fold-summary:hover,
+.tool-fold-summary:focus-visible {
+  background: #eff7f2;
+}
+
+.tool-fold-summary > span:first-child {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.tool-fold-summary strong {
+  font-size: 0.77rem;
+}
+
+.tool-fold-summary small {
+  color: #68788b;
+  font-size: 0.66rem;
+}
+
+.tool-fold-summary > span:last-child {
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 @media (max-width: 767px) {
@@ -399,6 +670,8 @@ defineExpose({
 
   .turn-group__header {
     position: relative;
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 </style>

@@ -17,6 +17,9 @@ export interface AppOptions {
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function hostnameFromHeader(hostHeader: string | undefined): string {
   if (!hostHeader) {
@@ -186,6 +189,46 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
   );
 
+  app.get<{ Params: { traceId: string; callId: string } }>(
+    '/api/v1/traces/:traceId/calls/:callId/raw',
+    async (request, reply) => {
+      const { traceId, callId } = request.params;
+      reply.header('cache-control', 'no-store');
+      if (
+        !UUID_PATTERN.test(traceId) ||
+        !SAFE_ID_PATTERN.test(callId)
+      ) {
+        return reply.code(400).send({
+          error: {
+            code: 'INVALID_ID',
+            message: 'Trace and call identifiers must use safe characters.',
+            requestId: request.id
+          }
+        });
+      }
+
+      const result = await catalog.getCallRaw(traceId, callId);
+      if (!result.ok) {
+        const status = rawErrorStatus(result.code);
+        return reply.code(status).send({
+          error: {
+            code: result.code,
+            message: rawErrorMessage(result.code),
+            requestId: request.id
+          }
+        });
+      }
+
+      return reply.send({
+        data: result.payload,
+        meta: {
+          requestId: request.id,
+          generatedAt: new Date().toISOString()
+        }
+      });
+    }
+  );
+
   let serveSpaFallback = false;
   if (options.staticRoot) {
     const root = resolve(options.staticRoot);
@@ -235,4 +278,29 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   });
 
   return app;
+}
+
+function rawErrorStatus(
+  code:
+    | 'TRACE_NOT_FOUND'
+    | 'CALL_NOT_FOUND'
+    | 'RAW_PAYLOAD_UNAVAILABLE'
+    | 'RAW_PAYLOAD_DENIED'
+): 403 | 404 {
+  return code === 'RAW_PAYLOAD_DENIED' ? 403 : 404;
+}
+
+function rawErrorMessage(
+  code:
+    | 'TRACE_NOT_FOUND'
+    | 'CALL_NOT_FOUND'
+    | 'RAW_PAYLOAD_UNAVAILABLE'
+    | 'RAW_PAYLOAD_DENIED'
+): string {
+  return {
+    TRACE_NOT_FOUND: 'Trace does not exist or cannot be read.',
+    CALL_NOT_FOUND: 'Call does not exist in the requested Trace.',
+    RAW_PAYLOAD_UNAVAILABLE: 'Raw payload is not available for this call.',
+    RAW_PAYLOAD_DENIED: 'Raw payload access was denied by the local safety policy.'
+  }[code];
 }

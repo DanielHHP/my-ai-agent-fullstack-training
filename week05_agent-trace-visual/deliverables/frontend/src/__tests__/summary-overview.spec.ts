@@ -58,6 +58,7 @@ describe('trace presentation components', () => {
     });
     expect(selected.text()).toContain('model-1');
     expect(selected.text()).toContain('test-provider');
-    expect(selected.text()).toContain('TASK-003');
+    expect(selected.text()).toContain('TTFT');
+    expect(selected.text()).toContain('100 ms');
   });
 });

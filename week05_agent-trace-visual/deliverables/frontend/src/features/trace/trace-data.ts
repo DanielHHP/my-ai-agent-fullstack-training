@@ -142,11 +142,14 @@ export function deriveTraceSummary(trace: TraceView): TraceSummary {
   };
 }
 
-export function groupCallsByTurn(trace: TraceView): TurnCallGroup[] {
+export function groupCallsByTurn(
+  trace: TraceView,
+  calls: Call[] = trace.calls
+): TurnCallGroup[] {
   const byTurnId = new Map<string, Call[]>();
   const turnIds = new Set(trace.turns.map((turn) => turn.id));
 
-  for (const call of trace.calls) {
+  for (const call of calls) {
     const calls = byTurnId.get(call.turnId) ?? [];
     calls.push(call);
     byTurnId.set(call.turnId, calls);
@@ -163,7 +166,7 @@ export function groupCallsByTurn(trace: TraceView): TurnCallGroup[] {
       totalParts: 1
     }));
 
-  const unknownCalls = trace.calls.filter((call) => !turnIds.has(call.turnId));
+  const unknownCalls = calls.filter((call) => !turnIds.has(call.turnId));
   if (unknownCalls.length > 0) {
     groups.push({
       id: '__unknown-turn__',
@@ -180,10 +183,11 @@ export function groupCallsByTurn(trace: TraceView): TurnCallGroup[] {
 
 export function calculateTimelineLayout(
   trace: TraceView,
-  mode: TimeMode
+  mode: TimeMode,
+  callsToLayout: Call[] = trace.calls
 ): TimelineLayout {
   const bounds = getTraceBounds(trace);
-  const sortedCalls = sortCalls(trace.calls);
+  const sortedCalls = sortCalls(callsToLayout);
   const overlapByCallId = new Map<string, { index: number; size: number }>();
   let overlapIndex = -1;
   let groupStart = Number.NEGATIVE_INFINITY;
@@ -271,7 +275,8 @@ export function calculateTimelineLayout(
 
 export function buildOverviewBuckets(
   trace: TraceView,
-  bucketCount = OVERVIEW_BUCKET_COUNT
+  bucketCount = OVERVIEW_BUCKET_COUNT,
+  callsToAggregate: Call[] = trace.calls
 ): OverviewBucket[] {
   const safeBucketCount = Math.max(1, Math.floor(bucketCount));
   const bounds = getTraceBounds(trace);
@@ -284,7 +289,7 @@ export function buildOverviewBuckets(
     errorCount: 0
   }));
 
-  for (const call of trace.calls) {
+  for (const call of callsToAggregate) {
     const startedAt = parseTimestamp(call.startedAt) ?? bounds.startMs;
     const ratio = Math.min(
       0.999999,

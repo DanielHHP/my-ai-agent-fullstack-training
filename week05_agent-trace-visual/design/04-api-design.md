@@ -216,7 +216,8 @@
 约束：
 
 - 无 rawRef 时返回 404/`RAW_PAYLOAD_UNAVAILABLE`。
-- rawRef 必须解析在 Trace 根目录内；越界即 `RAW_PAYLOAD_DENIED`。
+- rawRef 必须精确等于 `raw/<当前traceId安全段>/<当前callId安全段>.raw.json`，解析后仍须位于 Trace 根目录内；越界即 `RAW_PAYLOAD_DENIED`。
+- raw 文档必须为 schemaVersion 1，且 callId 与请求调用一致。
 - 不返回认证文件、Cookie、完整 system prompt 或未脱敏环境变量。
 
 ## 6. 示例

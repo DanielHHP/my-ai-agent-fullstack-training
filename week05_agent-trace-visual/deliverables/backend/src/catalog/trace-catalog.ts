@@ -1,6 +1,7 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, relative } from 'node:path';
 import type {
+  Call,
   CatalogWarning,
   SessionListItem,
   TraceListItem,
@@ -11,10 +12,38 @@ import {
   findTraceInvariantErrors,
   TraceRecordSchema
 } from '@pi-trace-visual/shared';
+import { sanitizeValue } from '../domain/redaction.js';
 import { summarizeTrace } from '../domain/summary.js';
+import { safeFileSegment } from '../domain/trace-builder.js';
 import { assertPathInsideRoot, assertSafeTraceRoot } from './trace-root.js';
 
 const MAX_TRACE_FILE_BYTES = 20 * 1024 * 1024;
+const SAFE_RAW_REF_PATTERN =
+  /^raw\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.raw\.json$/;
+
+export interface RawPayloadData {
+  callId: string;
+  contentType: 'application/json' | 'text/plain';
+  content: unknown;
+  truncated: boolean;
+  redactedFields: string[];
+}
+
+export type RawPayloadReadResult =
+  | { ok: true; payload: RawPayloadData }
+  | {
+      ok: false;
+      code:
+        | 'TRACE_NOT_FOUND'
+        | 'CALL_NOT_FOUND'
+        | 'RAW_PAYLOAD_UNAVAILABLE'
+        | 'RAW_PAYLOAD_DENIED';
+    };
+
+type RawFileReadResult =
+  | { status: 'ok'; payload: RawPayloadData }
+  | { status: 'unavailable' }
+  | { status: 'denied' };
 
 interface CachedTrace {
   mtimeMs: number;
@@ -171,8 +200,132 @@ export class TraceCatalog {
     return record ? toTraceView(record) : null;
   }
 
+  async getCallRaw(
+    traceId: string,
+    callId: string
+  ): Promise<RawPayloadReadResult> {
+    await this.scan();
+    const record = [...this.cache.values()]
+      .map((cached) => cached.record)
+      .find((candidate) => candidate.meta.traceId === traceId);
+    if (!record) {
+      return { ok: false, code: 'TRACE_NOT_FOUND' };
+    }
+
+    const call = record.calls.find((candidate) => candidate.id === callId);
+    if (!call) {
+      return { ok: false, code: 'CALL_NOT_FOUND' };
+    }
+    if (call.type !== 'tool' || !call.tool.rawRef) {
+      return { ok: false, code: 'RAW_PAYLOAD_UNAVAILABLE' };
+    }
+
+    const payloadResult = await this.readRawPayload(traceId, call, callId);
+    if (payloadResult.status === 'ok') {
+      return { ok: true, payload: payloadResult.payload };
+    }
+    return {
+      ok: false,
+      code:
+        payloadResult.status === 'denied'
+          ? 'RAW_PAYLOAD_DENIED'
+          : 'RAW_PAYLOAD_UNAVAILABLE'
+    };
+  }
+
   getWarnings(): CatalogWarning[] {
     return [...this.warnings];
+  }
+
+  private async readRawPayload(
+    traceId: string,
+    call: Call & { type: 'tool' },
+    callId: string
+  ): Promise<RawFileReadResult> {
+    const rawRef = call.tool.rawRef;
+    const expectedRawRef =
+      `raw/${safeFileSegment(traceId)}/${safeFileSegment(callId)}.raw.json`;
+    if (!rawRef || !isSafeRawRef(rawRef) || rawRef !== expectedRawRef) {
+      return { status: 'denied' };
+    }
+
+    const candidate = assertPathInsideRoot(
+      this.root,
+      join(this.root, 'v1', rawRef)
+    );
+    let fileStats;
+    try {
+      fileStats = await lstat(candidate);
+    } catch {
+      return { status: 'unavailable' };
+    }
+
+    if (fileStats.isSymbolicLink() || !fileStats.isFile()) {
+      return { status: 'denied' };
+    }
+
+    let realRoot: string;
+    let realCandidate: string;
+    try {
+      realRoot = await realpath(this.root);
+      realCandidate = await realpath(candidate);
+    } catch {
+      return { status: 'unavailable' };
+    }
+    const resolvedRelative = relative(realRoot, realCandidate);
+    if (
+      resolvedRelative.startsWith('..') ||
+      isAbsolute(resolvedRelative) ||
+      resolvedRelative === ''
+    ) {
+      return { status: 'denied' };
+    }
+
+    const maxRawBytes = configuredRawLimit();
+    if (fileStats.size > maxRawBytes) {
+      return {
+        status: 'ok',
+        payload: {
+          callId,
+          contentType: 'text/plain',
+          content: '[RAW_PAYLOAD_EXCEEDS_LIMIT_AND_WAS_NOT_READ]',
+          truncated: true,
+          redactedFields: []
+        }
+      };
+    }
+
+    let documentValue: unknown;
+    try {
+      documentValue = JSON.parse(await readFile(candidate, 'utf8'));
+    } catch {
+      return { status: 'unavailable' };
+    }
+    if (!isRawDocument(documentValue) || documentValue.callId !== callId) {
+      return { status: 'denied' };
+    }
+
+    const rawContent = stripRawMetadata(documentValue.content);
+    const sanitized = sanitizeValue(rawContent.content, maxRawBytes);
+    return {
+      status: 'ok',
+      payload: {
+        callId,
+        contentType:
+          typeof sanitized.value === 'object' && sanitized.value !== null
+            ? 'application/json'
+            : 'text/plain',
+        content: sanitized.value,
+        truncated:
+          documentValue.truncated ||
+          rawContent.truncated ||
+          sanitized.truncated,
+        redactedFields: unique([
+          ...rawContent.redactedFields,
+          ...sanitized.redactedFields
+        ])
+      }
+    };
   }
 
   private async readTrace(
@@ -311,4 +464,76 @@ function isMissingPath(error: unknown): boolean {
     'code' in error &&
     error.code === 'ENOENT'
   );
+}
+
+function isSafeRawRef(rawRef: string): boolean {
+  return (
+    SAFE_RAW_REF_PATTERN.test(rawRef) &&
+    !rawRef.includes('..') &&
+    !rawRef.includes('\\') &&
+    !isAbsolute(rawRef)
+  );
+}
+
+function isRawDocument(
+  value: unknown
+): value is {
+  schemaVersion: 1;
+  callId: string;
+  content: unknown;
+  truncated: boolean;
+} {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'schemaVersion' in value &&
+    value.schemaVersion === 1 &&
+    'callId' in value &&
+    typeof value.callId === 'string' &&
+    'content' in value &&
+    'truncated' in value &&
+    typeof value.truncated === 'boolean'
+  );
+}
+
+function stripRawMetadata(content: unknown): {
+  content: unknown;
+  truncated: boolean;
+  redactedFields: string[];
+} {
+  if (
+    typeof content !== 'object' ||
+    content === null ||
+    Array.isArray(content)
+  ) {
+    return {
+      content,
+      truncated: false,
+      redactedFields: []
+    };
+  }
+
+  const {
+    redactedFields,
+    truncated,
+    ...rest
+  } = content as Record<string, unknown>;
+  return {
+    content: rest,
+    truncated: truncated === true,
+    redactedFields: Array.isArray(redactedFields)
+      ? redactedFields.filter(
+          (field): field is string => typeof field === 'string'
+        )
+      : []
+  };
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
+
+function configuredRawLimit(): number {
+  const configured = Number(process.env.PI_TRACE_MAX_RAW_BYTES ?? 262_144);
+  return Number.isInteger(configured) && configured > 0 ? configured : 262_144;
 }

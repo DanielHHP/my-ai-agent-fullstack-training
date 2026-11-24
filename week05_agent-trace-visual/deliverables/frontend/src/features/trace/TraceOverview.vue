@@ -10,7 +10,7 @@
         </p>
         <h2>调用密度</h2>
       </div>
-      <p>{{ buckets.length }} 个桶 · 点击定位</p>
+      <p>{{ scopeLabel }} · {{ buckets.length }} 个桶 · 点击定位</p>
     </header>
 
     <div class="trace-overview__track">
@@ -51,7 +51,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { TraceView } from '@pi-trace-visual/shared';
+import type { Call, TraceView } from '@pi-trace-visual/shared';
 import {
   buildOverviewBuckets,
   formatDuration,
@@ -62,13 +62,16 @@ import {
 const props = defineProps<{
   trace: TraceView;
   selectedCallId: string | null;
+  calls?: Call[];
 }>();
 
 defineEmits<{
   seek: [ratio: number];
 }>();
 
-const buckets = computed(() => buildOverviewBuckets(props.trace));
+const buckets = computed(() =>
+  buildOverviewBuckets(props.trace, 24, props.calls)
+);
 const bounds = computed(() => getTraceBounds(props.trace));
 const maxBucketCount = computed(() =>
   Math.max(1, ...buckets.value.map((bucket) => bucket.callCount))
@@ -93,6 +96,11 @@ const selectedRatio = computed(() => {
     Math.max(0, (startedAt - bounds.value.startMs) / bounds.value.durationMs)
   );
 });
+const scopeLabel = computed(() =>
+  props.calls && props.calls.length !== props.trace.calls.length
+    ? `局部调用 ${props.calls.length} / 全部 ${props.trace.calls.length}`
+    : '全量调用密度'
+);
 
 function barHeight(count: number): number {
   return count === 0 ? 4 : Math.max(14, count / maxBucketCount.value * 100);

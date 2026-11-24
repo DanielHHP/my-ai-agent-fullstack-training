@@ -39,10 +39,11 @@ ${PI_TRACE_VISUAL_DIR}/examples/
 路径验证顺序：
 
 1. 校验 ID 只包含 `[A-Za-z0-9_-]`，UUID 另做格式校验。
-2. 由服务器拼接候选路径。
+2. 由服务器根据当前 Trace/Call 计算唯一 expected rawRef，并拒绝引用其他 Trace 的 raw 目录。
 3. `realpath` 解析真实路径。
 4. 确认真实路径仍在已解析的数据根目录内。
-5. 只读打开，拒绝目录和特殊文件。
+5. 校验 raw schemaVersion=1、callId 与请求一致。
+6. 只读打开，拒绝目录和特殊文件。
 
 ## 4. 脱敏规则
 
