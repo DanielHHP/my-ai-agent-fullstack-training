@@ -144,6 +144,8 @@
 
 返回一个标准化 TraceView。`summary` 由 M02/M03 派生，`calls[].rawRef` 仅作为不透明引用，不包含正文。
 
+`summary.totalDurationMs` 在 partial Trace 缺少可靠起止时间时为 `null`，页面显示“未知”。
+
 ```json
 {
   "data": {

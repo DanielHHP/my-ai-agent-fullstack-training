@@ -6,10 +6,13 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest
 } from 'fastify';
+import { TraceCatalog } from '../catalog/trace-catalog.js';
+import { resolveTraceRoot } from '../catalog/trace-root.js';
 
 export interface AppOptions {
   staticRoot?: string;
   logger?: boolean;
+  catalog?: TraceCatalog;
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -31,6 +34,8 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   const app = Fastify({
     logger: options.logger ?? false
   });
+  const catalog =
+    options.catalog ?? new TraceCatalog({ root: resolveTraceRoot() });
 
   app.addHook(
     'onRequest',
@@ -48,9 +53,32 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
   );
 
+  app.setErrorHandler((error, request, reply) => {
+    if (
+      error instanceof Error &&
+      error.message === 'DATA_SOURCE_UNAVAILABLE'
+    ) {
+      return reply.code(503).send({
+        error: {
+          code: 'DATA_SOURCE_UNAVAILABLE',
+          message: 'The local trace directory is unavailable.',
+          requestId: request.id
+        }
+      });
+    }
+
+    return reply.code(500).send({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'The local trace service could not complete the request.',
+        requestId: request.id
+      }
+    });
+  });
+
   app.get('/healthz', async () => ({ status: 'ok' }));
 
-  app.get('/api/v1/meta', async () => ({
+  app.get('/api/v1/meta', async (request) => ({
     data: {
       serviceVersion: '0.1.0',
       schemaVersions: [1],
@@ -59,10 +87,103 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       readOnly: true
     },
     meta: {
-      requestId: 'bootstrap',
+      requestId: request.id,
       generatedAt: new Date().toISOString()
     }
   }));
+
+  app.get('/api/v1/workspaces', async (request) => ({
+    data: {
+      items: [
+        {
+          id: 'local',
+          name: 'Local Pi traces',
+          sourceType: 'filesystem',
+          readOnly: true
+        }
+      ]
+    },
+    meta: {
+      requestId: request.id,
+      generatedAt: new Date().toISOString()
+    }
+  }));
+
+  app.get<{ Querystring: { limit?: string } }>(
+    '/api/v1/sessions',
+    async (request, reply) => {
+      const requestedLimit = Number(request.query.limit ?? 50);
+      const limit =
+        Number.isInteger(requestedLimit) && requestedLimit > 0
+          ? Math.min(requestedLimit, 200)
+          : 50;
+      const sessions = await catalog.listSessions();
+
+      return reply.send({
+        data: {
+          items: sessions.slice(0, limit),
+          nextCursor: null
+        },
+        meta: {
+          requestId: request.id,
+          generatedAt: new Date().toISOString(),
+          catalogWarnings: catalog.getWarnings()
+        }
+      });
+    }
+  );
+
+  app.get<{ Params: { sessionId: string } }>(
+    '/api/v1/sessions/:sessionId/traces',
+    async (request, reply) => {
+      const traces = await catalog.listTraces(request.params.sessionId);
+      if (!traces) {
+        return reply.code(404).send({
+          error: {
+            code: 'SESSION_NOT_FOUND',
+            message: 'Session does not exist or contains no readable traces.',
+            requestId: request.id
+          }
+        });
+      }
+
+      return reply.send({
+        data: {
+          items: traces
+        },
+        meta: {
+          requestId: request.id,
+          generatedAt: new Date().toISOString(),
+          catalogWarnings: catalog.getWarnings()
+        }
+      });
+    }
+  );
+
+  app.get<{ Params: { traceId: string } }>(
+    '/api/v1/traces/:traceId',
+    async (request, reply) => {
+      const trace = await catalog.getTrace(request.params.traceId);
+      if (!trace) {
+        return reply.code(404).send({
+          error: {
+            code: 'TRACE_NOT_FOUND',
+            message: 'Trace does not exist or cannot be read.',
+            requestId: request.id
+          }
+        });
+      }
+
+      return reply.send({
+        data: trace,
+        meta: {
+          requestId: request.id,
+          generatedAt: new Date().toISOString(),
+          catalogWarnings: catalog.getWarnings()
+        }
+      });
+    }
+  );
 
   if (options.staticRoot) {
     const root = resolve(options.staticRoot);

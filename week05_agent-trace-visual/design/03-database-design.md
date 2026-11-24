@@ -187,6 +187,8 @@ ${PI_TRACE_VISUAL_DIR:-~/.pi/agent/trace-visual}/
 
 避免缓存摘要与源数据漂移。页面必须使用派生值，而不是人工填写值。
 
+若 partial Trace 缺少可靠结束时间，`summary.totalDurationMs` 返回 `null`，不得以 0 冒充已知时长。
+
 ## 7. Raw Payload
 
 Raw 数据与主 Trace 文件分离：

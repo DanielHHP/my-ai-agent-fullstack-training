@@ -4,15 +4,17 @@
 
 ## 当前状态
 
-当前为架构师交付的代码框架：
+当前为架构师框架加 TASK-001 数据基础实现：
 
 - npm workspaces：`shared`、`backend`、`frontend`
-- Pi 扩展入口骨架：`backend/src/extension/index.ts`
-- Fastify 本地 API 骨架：`backend/src/server/`
-- Trace schema：`shared/src/index.ts`
+- Pi 官方扩展轨迹采集：`backend/src/extension/index.ts`
+- TraceBuilder、脱敏、汇总与不变量：`backend/src/domain/`
+- 原子 Trace 持久化与受限路径：`backend/src/persistence/`、`backend/src/catalog/`
+- Fastify 只读 API：`backend/src/server/`
+- 共享 Trace schema：`shared/src/index.ts`
 - Vue 页面、路由和 Pinia 骨架：`frontend/src/`
 
-业务采集、历史索引、时间轴和详情交互由后续 TASK 实现。
+时间轴、详情、搜索折叠和示例由后续 TASK 实现。
 
 ## 环境要求
 
@@ -29,6 +31,12 @@ npm run typecheck
 npm run test
 npm run lint
 npm run dev
+```
+
+后端覆盖率：
+
+```bash
+npm run test:coverage --workspace @pi-trace-visual/backend
 ```
 
 ## 生产式本地启动
@@ -48,7 +56,8 @@ npm start
 pi --extension /absolute/path/to/deliverables/backend/src/extension/index.ts
 ```
 
-当前扩展入口为无副作用骨架，轨迹采集将在 TASK-001 实现。
+当前扩展已实现 TASK-001 的数据采集，默认写入 `~/.pi/agent/trace-visual/v1/`。
+设置 `PI_TRACE_VISUAL_DEBUG=1` 可在采集或持久化失败时输出不含正文的诊断信息。
 
 ## Python 约束
 

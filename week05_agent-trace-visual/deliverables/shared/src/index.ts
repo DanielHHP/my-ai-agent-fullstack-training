@@ -105,7 +105,7 @@ export const CaptureWarningSchema = z.object({
 });
 
 export const TraceSummarySchema = z.object({
-  totalDurationMs: NonNegativeIntegerSchema,
+  totalDurationMs: NullableNonNegativeIntegerSchema,
   turnCount: NonNegativeIntegerSchema,
   callCount: NonNegativeIntegerSchema,
   modelCallCount: NonNegativeIntegerSchema,
@@ -193,7 +193,7 @@ export const TraceListItemSchema = z.object({
   traceId: z.string().min(1),
   startedAt: z.string().min(1),
   endedAt: z.string().nullable(),
-  totalDurationMs: NonNegativeIntegerSchema,
+  totalDurationMs: NullableNonNegativeIntegerSchema,
   turnCount: NonNegativeIntegerSchema,
   callCount: NonNegativeIntegerSchema,
   modelCallCount: NonNegativeIntegerSchema,
@@ -217,6 +217,8 @@ export type CallType = z.infer<typeof CallTypeSchema>;
 export type CallStatus = z.infer<typeof CallStatusSchema>;
 export type TraceStatus = z.infer<typeof TraceStatusSchema>;
 export type Completeness = z.infer<typeof CompletenessSchema>;
+export type FirstOutputType = z.infer<typeof FirstOutputTypeSchema>;
+export type Usage = z.infer<typeof UsageSchema>;
 export type Call = z.infer<typeof CallSchema>;
 export type ModelCall = z.infer<typeof ModelCallSchema>;
 export type ToolCall = z.infer<typeof ToolCallSchema>;
@@ -228,3 +230,59 @@ export type TraceRelation = z.infer<typeof TraceRelationSchema>;
 export type Workspace = z.infer<typeof WorkspaceSchema>;
 export type SessionListItem = z.infer<typeof SessionListItemSchema>;
 export type TraceListItem = z.infer<typeof TraceListItemSchema>;
+
+export function findTraceInvariantErrors(record: TraceRecord): string[] {
+  const errors: string[] = [];
+  const startedAt = Date.parse(record.trace.startedAt);
+  const endedAt = record.trace.endedAt
+    ? Date.parse(record.trace.endedAt)
+    : null;
+
+  if (
+    record.trace.endedAt !== null &&
+    (!Number.isFinite(startedAt) ||
+      !Number.isFinite(endedAt) ||
+      (endedAt ?? 0) < startedAt)
+  ) {
+    errors.push('TRACE_TIME_RANGE_INVALID');
+  }
+
+  const turnIds = new Set(record.turns.map((turn) => turn.id));
+  const callIds = new Set(record.calls.map((call) => call.id));
+
+  for (const call of record.calls) {
+    if (!turnIds.has(call.turnId)) {
+      errors.push(`CALL_TURN_MISSING:${call.id}`);
+    }
+    if (call.traceId !== record.trace.id) {
+      errors.push(`CALL_TRACE_MISMATCH:${call.id}`);
+    }
+    if (call.type === 'model') {
+      if (
+        call.model.ttftMs !== null &&
+        call.model.ttftMs > call.model.generationMs
+      ) {
+        errors.push(`TTFT_EXCEEDS_GENERATION:${call.id}`);
+      }
+      if (
+        call.model.firstOutputType !== 'unknown' &&
+        call.model.ttftMs === null
+      ) {
+        errors.push(`TTFT_UNKNOWN_REQUIRED:${call.id}`);
+      }
+    }
+    if (call.parentCallId && !callIds.has(call.parentCallId)) {
+      errors.push(`PARENT_CALL_MISSING:${call.id}`);
+    }
+  }
+
+  for (const relation of record.relations) {
+    for (const callId of relation.callIds) {
+      if (!callIds.has(callId)) {
+        errors.push(`RELATION_CALL_MISSING:${callId}`);
+      }
+    }
+  }
+
+  return errors;
+}
