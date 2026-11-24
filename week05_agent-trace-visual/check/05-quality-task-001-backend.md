@@ -12,8 +12,8 @@
 |---|---|---|
 | TypeScript | `npm run typecheck` | ✅ 通过 |
 | ESLint | `npm run lint` | ✅ 0 error / 0 warning |
-| 后端测试 | `npm run test --workspace @pi-trace-visual/backend` | ✅ 7 文件、32 用例 |
-| 覆盖率 | `npm run test:coverage --workspace @pi-trace-visual/backend` | ✅ 行 86.23%、分支 75.90%、函数 87.60% |
+| 后端测试 | `npm run test --workspace @pi-trace-visual/backend` | ✅ 7 文件、33 用例 |
+| 覆盖率 | `npm run test:coverage --workspace @pi-trace-visual/backend` | ✅ 行 86.45%、分支 75.98%、函数 87.70% |
 | 生产构建 | `npm run build` | ✅ 通过 |
 | Pi 扩展加载 | `pi --extension ./deliverables/backend/src/extension/index.ts --version` | ✅ Pi 1.5.2 可加载 |
 | 真实 Pi 采集 | 临时目录执行一次 `read` 对话 | ✅ 生成 1 个 Trace 和 1 个 raw 文件 |
@@ -39,8 +39,8 @@
 | 门禁 | 阈值 | 实际 | 结论 |
 |---|---|---:|---|
 | Blocker/Critical | 0 | 0 | ✅ |
-| 行覆盖率 | ≥80% | 86.23% | ✅ |
-| 分支覆盖率 | ≥70% | 75.90% | ✅ |
+| 行覆盖率 | ≥80% | 86.45% | ✅ |
+| 分支覆盖率 | ≥70% | 75.98% | ✅ |
 | TypeScript | 0 error | 0 | ✅ |
 | ESLint | 0 error | 0 | ✅ |
 

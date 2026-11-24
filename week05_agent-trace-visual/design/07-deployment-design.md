@@ -58,6 +58,7 @@ pi --extension /absolute/path/to/deliverables/backend/src/extension/index.ts
 - `frontend` 生成静态 `dist/`。
 - `backend` Fastify 使用 `@fastify/static` 托管前端资源。
 - 页面和 API 同源，不需要 CORS。
+- Fastify 对 `/traces/*` 和 `/examples/*` 的未匹配 GET 请求返回 `index.html`，保证深链刷新；纯 API 和未知路径仍返回 JSON 404。
 - 所有数据源路径由服务端配置，前端只能传 traceId/sessionId。
 - 无数据库迁移；启动时重建文件索引。
 

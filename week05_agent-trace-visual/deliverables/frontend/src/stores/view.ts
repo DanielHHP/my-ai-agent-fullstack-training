@@ -15,6 +15,7 @@ export const useViewStore = defineStore('view', () => {
   const query = ref('');
   const isPartialResult = ref(false);
   const zeroResult = ref(false);
+  const zoom = ref(1);
 
   function setTimeMode(mode: TimeMode): void {
     timeMode.value = mode;
@@ -32,6 +33,18 @@ export const useViewStore = defineStore('view', () => {
     zeroResult.value = false;
   }
 
+  function setZoom(nextZoom: number): void {
+    zoom.value = Math.min(4, Math.max(1, Math.round(nextZoom * 2) / 2));
+  }
+
+  function zoomIn(): void {
+    setZoom(zoom.value + 0.5);
+  }
+
+  function zoomOut(): void {
+    setZoom(zoom.value - 0.5);
+  }
+
   return {
     timeMode,
     foldMode,
@@ -42,8 +55,12 @@ export const useViewStore = defineStore('view', () => {
     query,
     isPartialResult,
     zeroResult,
+    zoom,
     setTimeMode,
     setFoldMode,
-    resetFilters
+    resetFilters,
+    setZoom,
+    zoomIn,
+    zoomOut
   };
 });

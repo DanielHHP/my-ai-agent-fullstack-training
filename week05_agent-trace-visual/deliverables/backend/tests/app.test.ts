@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -91,5 +91,48 @@ describe('local API scaffold', () => {
     });
     expect(traceResponse.statusCode).toBe(200);
     expect(traceResponse.json().data.summary.callCount).toBe(2);
+  });
+
+  it('serves the SPA shell for trace deep links but keeps JSON 404s', async () => {
+    const staticRoot = await mkdtemp(join(tmpdir(), 'pi-trace-static-'));
+    await mkdir(join(staticRoot, 'assets'), { recursive: true });
+    await writeFile(
+      join(staticRoot, 'index.html'),
+      '<!doctype html><html><body><div id="app">spa-shell</div></body></html>',
+      'utf8'
+    );
+    const app = await buildApp({ staticRoot });
+    apps.push(app);
+
+    const deepLink = await app.inject({
+      method: 'GET',
+      url: '/traces/75c5926e-0da9-4b7c-bcb0-a074c33d8105',
+      headers: { host: '127.0.0.1:8787' }
+    });
+    const exampleLink = await app.inject({
+      method: 'GET',
+      url: '/examples/default',
+      headers: { host: '127.0.0.1:8787' }
+    });
+    const apiMissing = await app.inject({
+      method: 'GET',
+      url: '/api/v1/missing',
+      headers: { host: '127.0.0.1:8787' }
+    });
+    const unknownRoute = await app.inject({
+      method: 'GET',
+      url: '/not-an-app-route',
+      headers: { host: '127.0.0.1:8787' }
+    });
+
+    expect(deepLink.statusCode).toBe(200);
+    expect(deepLink.headers['content-type']).toContain('text/html');
+    expect(deepLink.body).toContain('spa-shell');
+    expect(exampleLink.statusCode).toBe(200);
+    expect(exampleLink.body).toContain('spa-shell');
+    expect(apiMissing.statusCode).toBe(404);
+    expect(apiMissing.json().error.code).toBe('ROUTE_NOT_FOUND');
+    expect(unknownRoute.statusCode).toBe(404);
+    expect(unknownRoute.json().error.code).toBe('ROUTE_NOT_FOUND');
   });
 });

@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type {
+  CatalogWarning,
   SessionListItem,
   TraceListItem,
   TraceRecord,
@@ -14,12 +15,6 @@ import { summarizeTrace } from '../domain/summary.js';
 import { assertPathInsideRoot, assertSafeTraceRoot } from './trace-root.js';
 
 const MAX_TRACE_FILE_BYTES = 20 * 1024 * 1024;
-
-export interface CatalogWarning {
-  code: string;
-  file: string;
-  message: string;
-}
 
 interface CachedTrace {
   mtimeMs: number;

@@ -213,6 +213,12 @@ export const ApiErrorSchema = z.object({
   })
 });
 
+export const CatalogWarningSchema = z.object({
+  code: z.string().min(1),
+  file: z.string().min(1),
+  message: z.string().min(1)
+});
+
 export type CallType = z.infer<typeof CallTypeSchema>;
 export type CallStatus = z.infer<typeof CallStatusSchema>;
 export type TraceStatus = z.infer<typeof TraceStatusSchema>;
@@ -230,6 +236,7 @@ export type TraceRelation = z.infer<typeof TraceRelationSchema>;
 export type Workspace = z.infer<typeof WorkspaceSchema>;
 export type SessionListItem = z.infer<typeof SessionListItemSchema>;
 export type TraceListItem = z.infer<typeof TraceListItemSchema>;
+export type CatalogWarning = z.infer<typeof CatalogWarningSchema>;
 
 export function findTraceInvariantErrors(record: TraceRecord): string[] {
   const errors: string[] = [];

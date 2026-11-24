@@ -1,10 +1,21 @@
 import type {
+  CatalogWarning,
   SessionListItem,
   TraceListItem,
   TraceView,
   Workspace
 } from '@pi-trace-visual/shared';
 import { apiClient, type ApiEnvelope } from './client';
+
+export interface CatalogItemsResult<T> {
+  items: T[];
+  catalogWarnings: CatalogWarning[];
+}
+
+export interface CatalogTraceResult {
+  trace: TraceView;
+  catalogWarnings: CatalogWarning[];
+}
 
 export interface RawPayloadResponse {
   callId: string;
@@ -21,27 +32,43 @@ export async function getWorkspaces(): Promise<Workspace[]> {
   return response.data.data.items;
 }
 
-export async function getSessions(): Promise<SessionListItem[]> {
+export async function getSessions(
+  workspaceId = 'local'
+): Promise<CatalogItemsResult<SessionListItem>> {
   const response = await apiClient.get<ApiEnvelope<{ items: SessionListItem[] }>>(
-    '/sessions'
+    '/sessions',
+    {
+      params: {
+        workspaceId
+      }
+    }
   );
-  return response.data.data.items;
+  return {
+    items: response.data.data.items,
+    catalogWarnings: extractCatalogWarnings(response.data.meta?.catalogWarnings)
+  };
 }
 
 export async function getSessionTraces(
   sessionId: string
-): Promise<TraceListItem[]> {
+): Promise<CatalogItemsResult<TraceListItem>> {
   const response = await apiClient.get<ApiEnvelope<{ items: TraceListItem[] }>>(
     `/sessions/${encodeURIComponent(sessionId)}/traces`
   );
-  return response.data.data.items;
+  return {
+    items: response.data.data.items,
+    catalogWarnings: extractCatalogWarnings(response.data.meta?.catalogWarnings)
+  };
 }
 
-export async function getTrace(traceId: string): Promise<TraceView> {
+export async function getTrace(traceId: string): Promise<CatalogTraceResult> {
   const response = await apiClient.get<ApiEnvelope<TraceView>>(
     `/traces/${encodeURIComponent(traceId)}`
   );
-  return response.data.data;
+  return {
+    trace: response.data.data,
+    catalogWarnings: extractCatalogWarnings(response.data.meta?.catalogWarnings)
+  };
 }
 
 export async function getExampleTrace(): Promise<TraceView> {
@@ -57,4 +84,27 @@ export async function getCallRaw(
     `/traces/${encodeURIComponent(traceId)}/calls/${encodeURIComponent(callId)}/raw`
   );
   return response.data.data;
+}
+
+export function extractCatalogWarnings(value: unknown): CatalogWarning[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter(isCatalogWarning);
+}
+
+function isCatalogWarning(value: unknown): value is CatalogWarning {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'code' in value &&
+    typeof value.code === 'string' &&
+    value.code.length > 0 &&
+    'file' in value &&
+    typeof value.file === 'string' &&
+    value.file.length > 0 &&
+    'message' in value &&
+    typeof value.message === 'string' &&
+    value.message.length > 0
+  );
 }

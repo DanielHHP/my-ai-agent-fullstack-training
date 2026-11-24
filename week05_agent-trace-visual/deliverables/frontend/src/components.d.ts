@@ -12,7 +12,8 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppShell: typeof import('./components/layout/AppShell.vue')['default']
-    ElIcon: typeof import('element-plus/es')['ElIcon']
+    CatalogWarningBanner: typeof import('./components/common/CatalogWarningBanner.vue')['default']
+    NavigationPanel: typeof import('./components/layout/NavigationPanel.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     StatePanel: typeof import('./components/common/StatePanel.vue')['default']

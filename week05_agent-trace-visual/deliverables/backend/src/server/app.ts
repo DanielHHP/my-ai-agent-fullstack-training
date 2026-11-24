@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify, {
@@ -185,15 +186,53 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
   );
 
+  let serveSpaFallback = false;
   if (options.staticRoot) {
     const root = resolve(options.staticRoot);
-    if (existsSync(root)) {
+    const indexFile = resolve(root, 'index.html');
+    if (existsSync(root) && existsSync(indexFile)) {
       await app.register(fastifyStatic, {
         root,
         prefix: '/'
       });
+      serveSpaFallback = true;
     }
   }
+
+  app.setNotFoundHandler(async (request, reply) => {
+    const pathname = (request.raw.url ?? '/').split('?')[0] ?? '/';
+    const isSpaRoute =
+      pathname === '/' ||
+      pathname === '/traces' ||
+      pathname.startsWith('/traces/') ||
+      pathname === '/examples' ||
+      pathname.startsWith('/examples/');
+
+    if (
+      serveSpaFallback &&
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      isSpaRoute &&
+      options.staticRoot
+    ) {
+      const html = await readFile(
+        resolve(options.staticRoot, 'index.html'),
+        'utf8'
+      );
+      return reply
+        .code(200)
+        .header('cache-control', 'no-cache')
+        .type('text/html; charset=utf-8')
+        .send(html);
+    }
+
+    return reply.code(404).send({
+      error: {
+        code: 'ROUTE_NOT_FOUND',
+        message: 'Route does not exist.',
+        requestId: request.id
+      }
+    });
+  });
 
   return app;
 }

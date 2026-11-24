@@ -229,6 +229,8 @@ interface ViewState {
 | ready | 完整页面 |
 | zero-result | 保留汇总和时间范围，提示清空筛选 |
 
+Catalog 返回的文件级 `catalogWarnings` 必须作为非阻断警告展示。用户应知道有文件损坏或版本不支持，同时仍能浏览成功加载的其他 Trace。
+
 ## 12. 可访问性
 
 - 折叠按钮使用 `aria-expanded`。

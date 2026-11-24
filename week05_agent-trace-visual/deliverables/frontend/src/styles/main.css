@@ -18,14 +18,26 @@
 html,
 body,
 #app {
-  min-height: 100%;
+  height: 100%;
   margin: 0;
 }
 
 body {
   min-width: 320px;
+  background: #f4f6f8;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
   color: #245fc2;
+}
+
+button,
+a {
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid #3d6fbd;
 }
