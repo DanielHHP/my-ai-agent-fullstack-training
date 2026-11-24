@@ -1,0 +1,34 @@
+{
+  "name": "@pi-trace-visual/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "@pi-trace-visual/shared": "0.1.0",
+    "axios": "1.21.1",
+    "element-plus": "2.14.8",
+    "pinia": "3.0.4",
+    "vue": "3.5.46",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.6.0",
+    "jsdom": "31.0.1",
+    "typescript": "5.9.3",
+    "unplugin-auto-import": "21.1.0",
+    "unplugin-vue-components": "32.1.0",
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
+    "vue-tsc": "3.3.14"
+  }
+}

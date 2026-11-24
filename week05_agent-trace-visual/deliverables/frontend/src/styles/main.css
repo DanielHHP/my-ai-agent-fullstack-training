@@ -1,0 +1,31 @@
+:root {
+  color: #18212f;
+  background: #f4f6f8;
+  font-family:
+    Inter,
+    "PingFang SC",
+    "Microsoft YaHei",
+    system-ui,
+    sans-serif;
+  --border-color: #d7dce3;
+  --surface-secondary: #eef1f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+}
+
+a {
+  color: #245fc2;
+}
