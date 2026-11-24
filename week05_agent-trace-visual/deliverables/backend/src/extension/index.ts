@@ -46,8 +46,20 @@ export default function traceVisualExtension(pi: ExtensionAPI): void {
       return;
     }
 
-    const result = builder.finish({ settled, aborted });
+    const activeBuilder = builder;
     builder = null;
+
+    let result;
+    try {
+      result = activeBuilder.finish({ settled, aborted });
+    } catch (error) {
+      if (process.env.PI_TRACE_VISUAL_DEBUG === '1') {
+        const detail = error instanceof Error ? error.message : 'unknown error';
+        process.stderr.write(`[pi-trace] trace finalization failed: ${detail}\n`);
+      }
+      return;
+    }
+
     try {
       await writer.write(result.record, result.rawPayloads);
     } catch (error) {
@@ -112,7 +124,7 @@ export default function traceVisualExtension(pi: ExtensionAPI): void {
 
   pi.on('turn_start', async (event) => {
     await safely('turn_start', () => {
-      builder?.startTurn(event.turnIndex);
+      builder?.startTurn(event.turnIndex + 1);
     });
   });
 
@@ -189,7 +201,7 @@ export default function traceVisualExtension(pi: ExtensionAPI): void {
           : event.outcome === 'error'
             ? 'failed'
             : 'success';
-      builder?.endTurn(event.turnIndex, status);
+      builder?.endTurn(event.turnIndex + 1, status);
     });
   });
 

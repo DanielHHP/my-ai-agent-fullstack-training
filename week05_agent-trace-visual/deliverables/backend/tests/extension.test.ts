@@ -45,7 +45,7 @@ describe('Pi trace extension', () => {
     });
     await invoke(handlers, 'agent_start', {}, context);
     await invoke(handlers, 'turn_start', {
-      turnIndex: 1
+      turnIndex: 0
     });
     await invoke(handlers, 'before_provider_request', {}, context);
     await invoke(handlers, 'message_update', {
@@ -84,7 +84,7 @@ describe('Pi trace extension', () => {
       durationMs: 12
     });
     await invoke(handlers, 'turn_end', {
-      turnIndex: 1,
+      turnIndex: 0,
       outcome: 'completed'
     });
     await invoke(handlers, 'agent_settled', {
@@ -110,6 +110,7 @@ describe('Pi trace extension', () => {
       modelCallCount: 1,
       toolCallCount: 1
     });
+    expect(view?.turns[0]?.index).toBe(1);
     expect(view?.completeness).toBe('complete');
     expect(
       view?.calls.find((call) => call.type === 'model')?.model.firstOutputType

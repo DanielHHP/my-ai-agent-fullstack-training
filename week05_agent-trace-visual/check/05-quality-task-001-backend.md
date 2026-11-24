@@ -16,6 +16,8 @@
 | 覆盖率 | `npm run test:coverage --workspace @pi-trace-visual/backend` | ✅ 行 86.23%、分支 75.90%、函数 87.60% |
 | 生产构建 | `npm run build` | ✅ 通过 |
 | Pi 扩展加载 | `pi --extension ./deliverables/backend/src/extension/index.ts --version` | ✅ Pi 1.5.2 可加载 |
+| 真实 Pi 采集 | 临时目录执行一次 `read` 对话 | ✅ 生成 1 个 Trace 和 1 个 raw 文件 |
+| 真实 Trace API | `/sessions`、`/sessions/:id/traces`、`/traces/:id` | ✅ 200，数据同构且统计一致 |
 | HTTP 冒烟 | `/healthz`、`/api/v1/sessions`、404 Trace | ✅ 状态正确 |
 | 生产依赖审计 | `npm audit --omit=dev` | ✅ 0 vulnerabilities |
 
@@ -44,6 +46,24 @@
 
 ## 4. 遗留项
 
-- 尚未执行真实模型 Pi 对话采集；需要用户确认是否进行会产生 Provider 调用和费用的集成验收。
 - raw API 与页面展示属于 TASK-003。
 - 当前 Catalog 未实现游标分页，`nextCursor` 固定为 null；会话规模扩大时由后续任务补强。
+
+## 5. 真实运行回归
+
+2026-11-24 首次真实 Pi 运行发现 `turnIndex=0` 与 Trace schema 的正整数约束冲突，导致 Trace 校验失败。修复内容：
+
+- 扩展适配层将 Pi 的 0 起始 `turnIndex` 转为 1 起始存储。
+- 集成测试改为使用真实 Pi 的 `turnIndex=0`，并断言输出 Turn index 为 1。
+- 最终化失败时清理当前 builder，避免 `session_shutdown` 重复尝试并重复报错。
+
+修复后 TypeScript、ESLint、32 项后端测试和生产构建均通过。
+
+2026-11-24 使用 Pi 1.5.2 重新执行真实采集并通过：
+
+- Trace 状态 `completed`，完整性 `complete`，无 warning。
+- 总时长 2618 ms，2 Turn，2 模型调用，1 工具调用，0 失败。
+- 两次模型调用的 TTFT 分别为 907 ms、776 ms，首输出类型为 `text`、`thinking`。
+- `read` 工具耗时 6 ms，raw 引用有效。
+- Trace/raw 文件权限均为 `0600`，raw 未命中常见密钥格式。
+- `/sessions`、Session Trace 列表和 Trace 详情 API 均返回 200。
