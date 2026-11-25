@@ -40,7 +40,7 @@
 
 ## 2. 真实数据验证
 
-使用 Pi 1.5.2 验收数据 `/tmp/pi-trace-acceptance.1lAi02`：
+使用 Pi 1.5.2 验收数据 `<真实 Trace 验收临时目录>`：
 
 - Workspace：1 个本地工作区。
 - Session：1 个。

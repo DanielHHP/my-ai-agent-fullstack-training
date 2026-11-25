@@ -15,7 +15,7 @@ import {
   createParallelTrace,
   createTraceFixture,
   createTraceWithCallCount
-} from './fixtures/trace-fixtures';
+} from '../test/factories/trace-factory';
 
 describe('trace data helpers', () => {
   it('formats known and unknown time values', () => {

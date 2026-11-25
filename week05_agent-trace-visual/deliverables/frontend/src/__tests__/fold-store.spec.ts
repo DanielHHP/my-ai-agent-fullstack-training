@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useViewStore } from '../stores/view';
-import { createTask003InteractionTrace } from './fixtures/trace-fixtures';
+import { createInteractionTrace } from '../test/factories/trace-factory';
 
 describe('fold state', () => {
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe('fold state', () => {
 
   it('captures and restores one tool group snapshot without expanding all groups', () => {
     const store = useViewStore();
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
 
     store.collapseAllToolGroups(trace, 'tool-shell');
     expect([...store.collapsedToolTurnIds]).toEqual(['turn-1']);
@@ -50,7 +50,7 @@ describe('fold state', () => {
     store.statuses = ['failed'];
     store.toggleTurnFold('turn-1');
     store.collapseAllToolGroups(
-      createTask003InteractionTrace(),
+      createInteractionTrace(),
       'tool-read'
     );
 
@@ -72,7 +72,7 @@ describe('fold state', () => {
     expect(store.statuses).toEqual(['unknown']);
 
     store.collapseAllToolGroups(
-      createTask003InteractionTrace(),
+      createInteractionTrace(),
       'tool-read'
     );
     store.toggleTurnFold('turn-1');

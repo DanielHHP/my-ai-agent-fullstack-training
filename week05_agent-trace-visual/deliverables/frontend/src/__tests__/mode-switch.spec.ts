@@ -3,9 +3,10 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import TraceToolbar from '../features/trace/TraceToolbar.vue';
 import TimelineCallRow from '../features/trace/TimelineCallRow.vue';
+import TraceOverview from '../features/trace/TraceOverview.vue';
 import { useViewStore } from '../stores/view';
 import { calculateTimelineLayout } from '../features/trace/trace-data';
-import { createParallelTrace } from './fixtures/trace-fixtures';
+import { createParallelTrace } from '../test/factories/trace-factory';
 
 describe('time mode switching', () => {
   beforeEach(() => {
@@ -34,7 +35,7 @@ describe('time mode switching', () => {
     expect(store.foldMode).toBe('turn');
   });
 
-  it('keeps the real timestamp and duration text in both visual layouts', () => {
+  it('keeps timing text and overview TTFT proportion in both visual layouts', () => {
     const trace = createParallelTrace();
     const call = trace.calls[0];
     if (!call) {
@@ -64,11 +65,37 @@ describe('time mode switching', () => {
         selected: false
       }
     });
+    const durationOverview = mount(TraceOverview, {
+      props: {
+        trace,
+        selectedCallId: null,
+        timeMode: 'duration'
+      }
+    });
+    const equalOverview = mount(TraceOverview, {
+      props: {
+        trace,
+        selectedCallId: null,
+        timeMode: 'equal-step'
+      }
+    });
 
     expect(durationRow.find('.timeline-call__timing').text()).toBe(
       equalRow.find('.timeline-call__timing').text()
     );
     expect(durationRow.text()).toContain('1.00 s');
+    expect(durationRow.find('.timeline-call__ttft').exists()).toBe(false);
+    expect(
+      durationOverview
+        .get('[data-overview-call-id="model-1"] .overview-call__ttft')
+        .attributes('style')
+    ).toContain('10%');
+    expect(
+      equalOverview
+        .get('[data-overview-call-id="model-1"] .overview-call__ttft')
+        .attributes('style')
+    ).toContain('10%');
+    expect(durationLayout.widthPercent).not.toBe(equalLayout.widthPercent);
   });
 
   it('emits zoom and locate actions from toolbar controls', async () => {

@@ -20,7 +20,16 @@ export interface PageStateInput {
 
 export function derivePageState(input: PageStateInput): PageState {
   if (input.isExampleRoute) {
-    return 'empty';
+    if (input.traceStatus === 'failed') {
+      return 'failed';
+    }
+    if (input.traceStatus === 'partial' && input.trace) {
+      return 'partial';
+    }
+    if (input.traceStatus === 'ready' && input.trace) {
+      return 'ready';
+    }
+    return 'loading';
   }
   if (
     input.catalogStatus === 'idle' ||

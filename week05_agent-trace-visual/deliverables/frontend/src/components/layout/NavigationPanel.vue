@@ -7,7 +7,16 @@
       <p class="navigation-panel__eyebrow">
         工作区
       </p>
-      <template v-if="workspaces.length > 0">
+      <template v-if="exampleMode">
+        <div class="workspace-card workspace-card--example">
+          <span class="workspace-card__mark">示例</span>
+          <div>
+            <strong>内置脱敏轨迹</strong>
+            <p>离线加载 · 不读取本地目录</p>
+          </div>
+        </div>
+      </template>
+      <template v-else-if="workspaces.length > 0">
         <div
           v-for="workspace in workspaces"
           :key="workspace.id"
@@ -44,7 +53,20 @@
       </button>
     </div>
 
-    <section class="navigation-panel__section">
+    <section
+      v-if="exampleMode"
+      class="navigation-panel__section navigation-panel__section--example"
+    >
+      <h2>示例模式</h2>
+      <p class="navigation-panel__muted">
+        当前页面只使用内置示例数据，不请求工作区、Session、真实 Trace 或 raw 文件。
+      </p>
+    </section>
+
+    <section
+      v-else
+      class="navigation-panel__section"
+    >
       <div class="navigation-panel__section-title">
         <h2>Session</h2>
         <span>{{ sessions.length }}</span>
@@ -130,7 +152,7 @@
         查看示例轨迹
         <span aria-hidden="true">→</span>
       </RouterLink>
-      <small>示例数据将在 TASK-004 接入。</small>
+      <small>离线加载脱敏示例，不触发真实模型或 Provider 调用。</small>
     </div>
   </nav>
 </template>
@@ -152,11 +174,13 @@ interface Props {
   tracesBySession: Record<string, TraceListItem[]>;
   selectedSessionId: string | null;
   selectedTraceId: string | null;
+  exampleMode?: boolean;
   loading?: boolean;
   error?: ApiErrorInfo | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  exampleMode: false,
   loading: false,
   error: null
 });

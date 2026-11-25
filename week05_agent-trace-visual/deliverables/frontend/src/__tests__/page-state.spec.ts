@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createParallelTrace } from './fixtures/trace-fixtures';
+import { createParallelTrace } from '../test/factories/trace-factory';
 import {
   derivePageState,
   type PageStateInput
@@ -61,14 +61,24 @@ describe('derivePageState', () => {
     expect(derivePageState(readyInput)).toBe('ready');
   });
 
-  it('uses empty only for the reserved example page state', () => {
+  it('loads the default example independently from the catalog', () => {
     expect(
       derivePageState({
         ...readyInput,
         isExampleRoute: true,
+        catalogStatus: 'idle',
+        traceStatus: 'loading',
         trace: null
       })
-    ).toBe('empty');
+    ).toBe('loading');
+
+    expect(
+      derivePageState({
+        ...readyInput,
+        isExampleRoute: true,
+        catalogStatus: 'idle'
+      })
+    ).toBe('ready');
   });
 
   it('distinguishes a failed Trace list from an empty Session', () => {

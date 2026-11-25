@@ -10,7 +10,7 @@ import {
   createLargeTrace,
   createParallelTrace,
   createTraceWithCallCount
-} from './fixtures/trace-fixtures';
+} from '../test/factories/trace-factory';
 
 describe('timeline layout', () => {
   it('positions real-duration bars by startedAt and durationMs', () => {
@@ -24,6 +24,10 @@ describe('timeline layout', () => {
     expect(toolOne?.leftPercent).toBe(6.25);
     expect(toolOne?.widthPercent).toBe(7.5);
     expect((toolOne?.leftPercent ?? 100) < 25).toBe(true);
+    expect(modelOne?.ttftRatioPercent).toBe(10);
+    expect(modelOne?.laneRow).toBe(0);
+    expect(toolOne?.laneRow).toBe(0);
+    expect(layout.byCallId.get('tool-2')?.laneRow).toBe(1);
   });
 
   it('keeps overlapping calls in one equal visual step', () => {

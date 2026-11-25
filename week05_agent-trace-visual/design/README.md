@@ -28,6 +28,7 @@
 | `06-mobile-design.md` | 移动端设计 | 可选 |
 | `07-deployment-design.md` | 部署设计 | 可选 |
 | `08-security-design.md` | 安全设计 | 可选 |
+| `09-final-implementation.md` | 最终实现、验证入口与已知限制 | 可选 |
 
 ## 建议内容
 

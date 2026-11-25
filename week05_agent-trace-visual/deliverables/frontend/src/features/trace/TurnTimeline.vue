@@ -1,7 +1,7 @@
 <template>
   <section
     class="turn-timeline"
-    aria-label="按 Turn 分组的瀑布时间轴"
+    aria-label="按 Turn 分组的瀑布调用列表"
   >
     <div
       v-if="segments.length > 1"
@@ -123,52 +123,37 @@
             :id="`turn-calls-${group.id}`"
             class="turn-group__calls"
           >
-            <TimelineCallRow
-              v-for="call in modelCalls(group)"
-              :key="call.id"
-              :call="call"
-              :layout="layoutFor(call.id)"
-              :selected="call.id === selectedCallId"
-              :parent-name="parentName(call)"
-              @select="$emit('select-call', $event)"
-            />
-
-            <button
-              v-if="foldMode === 'tool-call' && toolCalls(group).length > 0"
-              type="button"
-              class="tool-fold-summary"
-              :aria-expanded="!isToolGroupFolded(group.id)"
-              :aria-controls="`turn-tools-${group.id}`"
-              @click="$emit('toggle-tool-group', group.id)"
+            <template
+              v-for="item in displayItems(group)"
+              :key="item.key"
             >
-              <span>
-                <strong>{{ toolCalls(group).length }} 个工具调用</strong>
-                <small>
-                  {{ isToolGroupFolded(group.id) ? '点击恢复折叠前的调用与选中状态' : '点击收起工具调用，模型调用始终显示' }}
-                </small>
-              </span>
-              <span aria-hidden="true">
-                {{ isToolGroupFolded(group.id) ? '展开' : '收起' }}
-              </span>
-            </button>
-
-            <div
-              v-if="
-                foldMode !== 'tool-call' ||
-                  !isToolGroupFolded(group.id)
-              "
-              :id="`turn-tools-${group.id}`"
-            >
+              <button
+                v-if="item.kind === 'tool-summary'"
+                type="button"
+                class="tool-fold-summary"
+                :aria-expanded="!isToolGroupFolded(group.id)"
+                :aria-controls="`turn-calls-${group.id}`"
+                @click="$emit('toggle-tool-group', group.id)"
+              >
+                <span>
+                  <strong>{{ toolCalls(group).length }} 个工具调用</strong>
+                  <small>
+                    {{ isToolGroupFolded(group.id) ? '点击恢复折叠前的调用与选中状态' : '点击收起工具调用，模型调用始终显示' }}
+                  </small>
+                </span>
+                <span aria-hidden="true">
+                  {{ isToolGroupFolded(group.id) ? '展开' : '收起' }}
+                </span>
+              </button>
               <TimelineCallRow
-                v-for="call in toolCalls(group)"
-                :key="call.id"
-                :call="call"
-                :layout="layoutFor(call.id)"
-                :selected="call.id === selectedCallId"
-                :parent-name="parentName(call)"
+                v-else
+                :call="item.call"
+                :layout="layoutFor(item.call.id)"
+                :selected="item.call.id === selectedCallId"
+                :parent-name="parentName(item.call)"
                 @select="$emit('select-call', $event)"
               />
-            </div>
+            </template>
           </div>
         </section>
       </div>
@@ -222,6 +207,17 @@ defineEmits<{
 
 const timelineScroll = ref<HTMLElement | null>(null);
 const activeSegmentIndex = ref(0);
+
+type DisplayItem =
+  | {
+      kind: 'call';
+      key: string;
+      call: Call;
+    }
+  | {
+      kind: 'tool-summary';
+      key: string;
+    };
 
 const effectiveVisibleCalls = computed(
   () => props.visibleCalls ?? props.trace.calls
@@ -311,7 +307,9 @@ function layoutFor(callId: string): TimelineCallLayout {
     widthPercent: 0,
     stepIndex: 0,
     stepCount: 0,
-    parallelGroupSize: 1
+    parallelGroupSize: 1,
+    laneRow: 0,
+    ttftRatioPercent: 0
   };
 }
 
@@ -325,12 +323,42 @@ function parentName(call: Call): string | null {
   );
 }
 
-function modelCalls(group: TurnCallGroup): Call[] {
-  return group.calls.filter((call) => call.type === 'model');
-}
-
 function toolCalls(group: TurnCallGroup): Call[] {
   return group.calls.filter((call) => call.type === 'tool');
+}
+
+function displayItems(group: TurnCallGroup): DisplayItem[] {
+  if (props.foldMode !== 'tool-call') {
+    return group.calls.map((call) => ({
+      kind: 'call',
+      key: call.id,
+      call
+    }));
+  }
+
+  const firstToolIndex = group.calls.findIndex(
+    (call) => call.type === 'tool'
+  );
+  const toolGroupFolded = isToolGroupFolded(group.id);
+  const items: DisplayItem[] = [];
+
+  group.calls.forEach((call, index) => {
+    if (index === firstToolIndex) {
+      items.push({
+        kind: 'tool-summary',
+        key: `${group.id}-tool-summary`
+      });
+    }
+    if (call.type === 'model' || !toolGroupFolded) {
+      items.push({
+        kind: 'call',
+        key: call.id,
+        call
+      });
+    }
+  });
+
+  return items;
 }
 
 function isTurnFolded(group: TurnCallGroup): boolean {
@@ -410,21 +438,8 @@ async function locateSelected(): Promise<void> {
   });
 }
 
-async function seekToRatio(ratio: number): Promise<void> {
-  if (!timelineScroll.value) {
-    return;
-  }
-  const maxScroll =
-    timelineScroll.value.scrollWidth - timelineScroll.value.clientWidth;
-  timelineScroll.value.scrollTo?.({
-    left: maxScroll * Math.min(1, Math.max(0, ratio)),
-    behavior: 'smooth'
-  });
-}
-
 defineExpose({
-  locateSelected,
-  seekToRatio
+  locateSelected
 });
 </script>
 
@@ -673,5 +688,6 @@ defineExpose({
     align-items: flex-start;
     flex-direction: column;
   }
+
 }
 </style>

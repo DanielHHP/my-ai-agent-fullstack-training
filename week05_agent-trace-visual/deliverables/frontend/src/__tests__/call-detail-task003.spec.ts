@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CallDetailPanel from '../features/call/CallDetailPanel.vue';
 import RawDataViewer from '../features/call/RawDataViewer.vue';
-import { createTask003InteractionTrace } from './fixtures/trace-fixtures';
+import { createInteractionTrace } from '../test/factories/trace-factory';
 
 const apiMocks = vi.hoisted(() => ({
   getCallRaw: vi.fn()
@@ -18,7 +18,7 @@ describe('TASK-003 call details', () => {
   });
 
   it('shows model TTFT, unknown TTFT, tokens, and generation duration separately', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const known = trace.calls.find((call) => call.id === 'model-1');
     const unknown = trace.calls.find((call) => call.id === 'model-2');
     if (!known || !unknown) {
@@ -42,7 +42,7 @@ describe('TASK-003 call details', () => {
   });
 
   it('shows tool summaries and only evidence-backed parent/child relationships', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const model = trace.calls.find((call) => call.id === 'model-1');
     const tool = trace.calls.find((call) => call.id === 'tool-read');
     const failed = trace.calls.find((call) => call.id === 'tool-failed');
@@ -71,7 +71,7 @@ describe('TASK-003 call details', () => {
   });
 
   it('uses explicit Trace relations when parentCallId is absent', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const tool = trace.calls.find((call) => call.id === 'tool-read');
     if (!tool || tool.type !== 'tool') {
       throw new Error('relation-only tool fixture missing');
@@ -96,7 +96,7 @@ describe('TASK-003 call details', () => {
   });
 
   it('does not invent nestedCalls for a relation-only child', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const model = trace.calls.find((call) => call.id === 'model-1');
     if (!model) {
       throw new Error('parent fixture missing');
@@ -121,7 +121,7 @@ describe('TASK-003 call details', () => {
   });
 
   it('keeps hidden-selection meaning visible in the detail panel', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const call = trace.calls.find((candidate) => candidate.id === 'tool-read');
     if (!call) {
       throw new Error('selected fixture missing');
@@ -147,7 +147,7 @@ describe('RawDataViewer', () => {
   });
 
   it('does not request raw data before the user expands it', async () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const call = trace.calls.find((candidate) => candidate.id === 'tool-read');
     if (!call) {
       throw new Error('raw fixture missing');
@@ -192,7 +192,7 @@ describe('RawDataViewer', () => {
   });
 
   it('renders failed raw loads without exposing a local path', async () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const call = trace.calls.find((candidate) => candidate.id === 'tool-read');
     if (!call) {
       throw new Error('raw failure fixture missing');
@@ -212,7 +212,7 @@ describe('RawDataViewer', () => {
   });
 
   it('renders the loading state while raw content is in flight', async () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const call = trace.calls.find((candidate) => candidate.id === 'tool-read');
     if (!call) {
       throw new Error('raw loading fixture missing');
@@ -244,7 +244,7 @@ describe('RawDataViewer', () => {
   });
 
   it('disables raw expansion when a call has no raw reference', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const call = trace.calls.find((candidate) => candidate.id === 'model-1');
     if (!call) {
       throw new Error('raw-disabled fixture missing');
@@ -256,6 +256,33 @@ describe('RawDataViewer', () => {
 
     expect(wrapper.get('.raw-viewer__toggle').attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('没有可读取的原始内容');
+    expect(apiMocks.getCallRaw).not.toHaveBeenCalled();
+  });
+
+  it('explains that example data intentionally has no raw payload', () => {
+    const trace = createInteractionTrace();
+    trace.isExample = true;
+    for (const call of trace.calls) {
+      call.parentCallId = null;
+      if (call.type === 'tool') {
+        call.tool.rawRef = null;
+      }
+    }
+    const call = trace.calls.find((candidate) => candidate.id === 'tool-read');
+    if (!call) {
+      throw new Error('example tool fixture missing');
+    }
+
+    const wrapper = mount(RawDataViewer, {
+      props: {
+        traceId: trace.traceId,
+        call,
+        isExample: true
+      }
+    });
+
+    expect(wrapper.get('.raw-viewer__toggle').attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).toContain('示例数据不提供 raw 文件');
     expect(apiMocks.getCallRaw).not.toHaveBeenCalled();
   });
 });

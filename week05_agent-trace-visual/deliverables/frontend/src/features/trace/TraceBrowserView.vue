@@ -10,6 +10,7 @@
         :traces-by-session="catalogStore.tracesBySession"
         :selected-session-id="catalogStore.selectedSessionId"
         :selected-trace-id="selectedTraceId"
+        :example-mode="isExampleRoute"
         :loading="catalogStore.status === 'loading'"
         :error="catalogStore.error"
         @retry="retryCatalog"
@@ -25,25 +26,14 @@
       />
 
       <StatePanel
-        v-if="isExampleRoute"
-        state="empty"
-        title="示例数据将在 TASK-004 接入"
-        message="示例入口与页面状态已就绪；完整脱敏示例和跨页面验收将在后续任务交付。"
-        :show-example="false"
-      >
-        <RouterLink
-          class="back-link"
-          to="/traces"
-        >
-          返回真实轨迹
-        </RouterLink>
-      </StatePanel>
-
-      <StatePanel
-        v-else-if="pageState === 'loading'"
+        v-if="pageState === 'loading'"
         state="loading"
-        title="正在读取 Trace"
-        message="正在读取工作区、Session 和 Trace 数据，并校验时间与调用关系。"
+        :title="isExampleRoute ? '正在加载默认示例' : '正在读取 Trace'"
+        :message="
+          isExampleRoute
+            ? '正在加载内置脱敏轨迹，不会读取本地 Trace 目录。'
+            : '正在读取工作区、Session 和 Trace 数据，并校验时间与调用关系。'
+        "
       />
 
       <StatePanel
@@ -75,6 +65,13 @@
             </p>
           </div>
           <div class="trace-browser__badges">
+            <span
+              v-if="trace.isExample"
+              class="trace-state trace-state--example"
+              data-testid="example-badge"
+            >
+              示例数据
+            </span>
             <span :class="`trace-state trace-state--${trace.status}`">
               {{ traceStatusLabel(trace.status) }}
             </span>
@@ -139,7 +136,8 @@
           :trace="trace"
           :calls="visibleCalls"
           :selected-call-id="traceStore.selectedCallId"
-          @seek="seekTimeline"
+          :time-mode="viewStore.timeMode"
+          @select-call="handleSelectCall"
         />
 
         <TurnTimeline
@@ -173,7 +171,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import type { CatalogWarning, TraceStatus } from '@pi-trace-visual/shared';
 import AppShell from '../../components/layout/AppShell.vue';
 import StatePanel from '../../components/common/StatePanel.vue';
@@ -293,7 +291,9 @@ const pageErrorMessage = computed(
 );
 
 onMounted(async () => {
-  await catalogStore.load();
+  if (!isExampleRoute.value) {
+    await catalogStore.load();
+  }
   initialized = true;
   await syncFromRoute();
 });
@@ -314,8 +314,11 @@ async function syncFromRoute(): Promise<void> {
   viewStore.resetForTrace();
 
   if (isExampleRoute.value) {
-    traceStore.reset();
+    await traceStore.loadExample();
     return;
+  }
+  if (catalogStore.status === 'idle') {
+    await catalogStore.load();
   }
 
   if (selectedTraceId.value) {
@@ -484,16 +487,16 @@ function locateSelectedCall(): void {
   void timelineRef.value?.locateSelected();
 }
 
-function seekTimeline(ratio: number): void {
-  void timelineRef.value?.seekToRatio(ratio);
-}
-
 async function retryCatalog(): Promise<void> {
   await catalogStore.load();
   await syncFromRoute();
 }
 
 async function retryPage(): Promise<void> {
+  if (isExampleRoute.value) {
+    await syncFromRoute();
+    return;
+  }
   if (catalogStore.status === 'failed') {
     await retryCatalog();
     return;
@@ -604,6 +607,12 @@ function traceStatusLabel(status: TraceStatus): string {
   color: #286749;
 }
 
+.trace-state--example {
+  border: 1px solid #adc6e9;
+  background: #edf4ff;
+  color: #24508d;
+}
+
 .partial-banner {
   display: grid;
   gap: 0.25rem;
@@ -619,10 +628,6 @@ function traceStatusLabel(status: TraceStatus): string {
 .partial-banner ul {
   margin: 0.25rem 0 0;
   padding-left: 1.1rem;
-}
-
-.back-link {
-  font-size: 0.8rem;
 }
 
 @media (max-width: 767px) {

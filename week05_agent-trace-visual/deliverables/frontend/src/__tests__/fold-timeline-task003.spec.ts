@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import TurnTimeline from '../features/trace/TurnTimeline.vue';
-import { createTask003InteractionTrace } from './fixtures/trace-fixtures';
+import { createInteractionTrace } from '../test/factories/trace-factory';
 
 describe('TASK-003 timeline folding', () => {
-  const trace = createTask003InteractionTrace();
+  const trace = createInteractionTrace();
 
   it('folds one Turn independently and keeps title, status, and call count', async () => {
     const wrapper = mount(TurnTimeline, {

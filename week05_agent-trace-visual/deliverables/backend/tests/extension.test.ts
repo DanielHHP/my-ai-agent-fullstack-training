@@ -35,7 +35,7 @@ describe('Pi trace extension', () => {
         getHeader: () => ({
           timestamp: '2026-11-24T00:00:00.000Z'
         }),
-        getCwd: () => '/Users/example/project'
+        getCwd: () => '/workspace/demo-project'
       }
     };
 
@@ -72,7 +72,7 @@ describe('Pi trace extension', () => {
       toolCallId: 'tool-1',
       toolName: 'read',
       args: {
-        path: '/Users/example/project/file.ts',
+        path: '/workspace/demo-project/file.ts',
         authorization: 'Bearer should-not-leak'
       }
     });

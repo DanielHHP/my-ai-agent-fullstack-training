@@ -7,7 +7,7 @@ import type {
 } from '@pi-trace-visual/shared';
 import { useCatalogStore } from '../stores/catalog';
 import { useTraceStore } from '../stores/trace';
-import { createParallelTrace } from './fixtures/trace-fixtures';
+import { createParallelTrace } from '../test/factories/trace-factory';
 
 const sessionWarning: CatalogWarning = {
   code: 'TRACE_PARSE_FAILED',

@@ -6,7 +6,7 @@ import {
   calculateTimelineLayout,
   deriveTraceSummary
 } from '../features/trace/trace-data';
-import { createTask003InteractionTrace } from './fixtures/trace-fixtures';
+import { createInteractionTrace } from '../test/factories/trace-factory';
 
 describe('TASK-003 combined interaction state', () => {
   beforeEach(() => {
@@ -14,7 +14,7 @@ describe('TASK-003 combined interaction state', () => {
   });
 
   it('combines search, folding, time mode, and selected detail independently', () => {
-    const trace = createTask003InteractionTrace();
+    const trace = createInteractionTrace();
     const summaryBefore = deriveTraceSummary(trace);
     const store = useViewStore();
 

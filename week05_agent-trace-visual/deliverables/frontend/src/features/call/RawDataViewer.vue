@@ -10,7 +10,11 @@
       <span>
         <strong>原始内容</strong>
         <small v-if="hasRaw">默认收起，仅在展开后请求脱敏数据</small>
-        <small v-else>此调用没有可读取的原始内容</small>
+        <small v-else>
+          {{ isExample
+            ? '示例数据不提供 raw 文件，原始内容不可用'
+            : '此调用没有可读取的原始内容' }}
+        </small>
       </span>
       <span aria-hidden="true">{{ expanded ? '收起' : '展开' }}</span>
     </button>
@@ -89,6 +93,7 @@ import {
 const props = defineProps<{
   traceId: string;
   call: Call;
+  isExample?: boolean;
 }>();
 
 const expanded = ref(false);

@@ -136,4 +136,31 @@ describe('NavigationPanel', () => {
     expect(wrapper.text()).not.toContain('正在读取 Trace');
     expect(wrapper.findAll('.trace-button')).toHaveLength(2);
   });
+
+  it('shows a static example navigation state without catalog data', () => {
+    const wrapper = mount(NavigationPanel, {
+      props: {
+        workspaces: [],
+        sessions: [],
+        tracesBySession: {},
+        selectedSessionId: null,
+        selectedTraceId: null,
+        exampleMode: true,
+        loading: false,
+        error: null
+      },
+      global: {
+        stubs: {
+          RouterLink: {
+            template: '<a><slot /></a>'
+          }
+        }
+      }
+    });
+
+    expect(wrapper.text()).toContain('内置脱敏轨迹');
+    expect(wrapper.text()).toContain('示例模式');
+    expect(wrapper.text()).toContain('不请求工作区');
+    expect(wrapper.text()).not.toContain('正在发现本地工作区');
+  });
 });

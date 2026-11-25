@@ -8,37 +8,49 @@
         <p class="trace-overview__eyebrow">
           压缩总览
         </p>
-        <h2>调用密度</h2>
+        <h2>模型与工具调用密度</h2>
       </div>
-      <p>{{ scopeLabel }} · {{ buckets.length }} 个桶 · 点击定位</p>
+      <p>{{ scopeLabel }} · {{ timeModeLabel }}</p>
     </header>
 
-    <div class="trace-overview__track">
-      <span
-        v-if="selectedRatio !== null"
-        class="trace-overview__selected"
-        :style="{ left: `${selectedRatio * 100}%` }"
-        aria-hidden="true"
-      />
-      <button
-        v-for="(bucket, index) in buckets"
-        :key="index"
-        type="button"
-        class="overview-bucket"
-        :class="{ 'overview-bucket--error': bucket.errorCount > 0 }"
-        :aria-label="bucketLabel(bucket, index)"
-        :title="bucketLabel(bucket, index)"
-        @click="$emit('seek', (bucket.startRatio + bucket.endRatio) / 2)"
+    <div class="trace-overview__legend">
+      <span class="trace-overview__legend-model">模型调用</span>
+      <span class="trace-overview__legend-ttft">首 Token 延迟</span>
+      <span class="trace-overview__legend-tool">工具调用</span>
+      <span class="trace-overview__legend-note">
+        等宽模式下调用条等宽，TTFT 块保持真实耗时占比。
+      </span>
+    </div>
+
+    <div
+      v-for="lane in lanes"
+      :key="lane.type"
+      class="overview-lane"
+      :data-lane-type="lane.type"
+    >
+      <header class="overview-lane__header">
+        <span>{{ lane.label }}</span>
+        <strong>{{ lane.calls.length }}</strong>
+      </header>
+      <div
+        class="overview-lane__track"
+        :style="laneStyle(lane.calls)"
       >
-        <span
-          class="overview-bucket__bar overview-bucket__bar--model"
-          :style="{ height: `${barHeight(bucket.modelCount)}%` }"
+        <OverviewCallBar
+          v-for="call in lane.calls"
+          :key="call.id"
+          :call="call"
+          :layout="layoutFor(call)"
+          :selected="call.id === selectedCallId"
+          @select="$emit('select-call', $event)"
         />
         <span
-          class="overview-bucket__bar overview-bucket__bar--tool"
-          :style="{ height: `${barHeight(bucket.toolCount)}%` }"
-        />
-      </button>
+          v-if="lane.calls.length === 0"
+          class="overview-lane__empty"
+        >
+          无{{ lane.label }}
+        </span>
+      </div>
     </div>
 
     <footer class="trace-overview__footer">
@@ -50,77 +62,88 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type CSSProperties } from 'vue';
 import type { Call, TraceView } from '@pi-trace-visual/shared';
+import type { TimeMode } from '../../stores/view';
+import OverviewCallBar from './OverviewCallBar.vue';
 import {
-  buildOverviewBuckets,
+  calculateTimelineLayout,
   formatDuration,
-  getTraceBounds,
-  type OverviewBucket
+  type TimelineCallLayout
 } from './trace-data';
 
-const props = defineProps<{
-  trace: TraceView;
-  selectedCallId: string | null;
-  calls?: Call[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    trace: TraceView;
+    selectedCallId: string | null;
+    calls?: Call[];
+    timeMode?: TimeMode;
+  }>(),
+  {
+    calls: undefined,
+    timeMode: 'duration'
+  }
+);
 
 defineEmits<{
-  seek: [ratio: number];
+  'select-call': [callId: string];
 }>();
 
-const buckets = computed(() =>
-  buildOverviewBuckets(props.trace, 24, props.calls)
+const visibleCalls = computed(() => props.calls ?? props.trace.calls);
+const layout = computed(() =>
+  calculateTimelineLayout(
+    props.trace,
+    props.timeMode,
+    visibleCalls.value
+  )
 );
-const bounds = computed(() => getTraceBounds(props.trace));
-const maxBucketCount = computed(() =>
-  Math.max(1, ...buckets.value.map((bucket) => bucket.callCount))
-);
-
-const selectedRatio = computed(() => {
-  if (!props.selectedCallId) {
-    return null;
+const bounds = computed(() => layout.value.bounds);
+const lanes = computed(() => [
+  {
+    type: 'model' as const,
+    label: '模型调用',
+    calls: visibleCalls.value.filter((call) => call.type === 'model')
+  },
+  {
+    type: 'tool' as const,
+    label: '工具调用',
+    calls: visibleCalls.value.filter((call) => call.type === 'tool')
   }
-  const selectedCall = props.trace.calls.find(
-    (call) => call.id === props.selectedCallId
-  );
-  if (!selectedCall) {
-    return null;
-  }
-  const startedAt = Date.parse(selectedCall.startedAt);
-  if (!Number.isFinite(startedAt)) {
-    return null;
-  }
-  return Math.min(
-    1,
-    Math.max(0, (startedAt - bounds.value.startMs) / bounds.value.durationMs)
-  );
-});
+]);
 const scopeLabel = computed(() =>
-  props.calls && props.calls.length !== props.trace.calls.length
-    ? `局部调用 ${props.calls.length} / 全部 ${props.trace.calls.length}`
-    : '全量调用密度'
+  visibleCalls.value.length !== props.trace.calls.length
+    ? `局部调用 ${visibleCalls.value.length} / 全部 ${props.trace.calls.length}`
+    : `全量调用 ${props.trace.calls.length}`
+);
+const timeModeLabel = computed(() =>
+  props.timeMode === 'equal-step' ? '等宽步骤' : '真实时长'
 );
 
-function barHeight(count: number): number {
-  return count === 0 ? 4 : Math.max(14, count / maxBucketCount.value * 100);
+function layoutFor(call: Call): TimelineCallLayout {
+  const result = layout.value.byCallId.get(call.id);
+  if (!result) {
+    throw new Error(`OVERVIEW_CALL_LAYOUT_MISSING:${call.id}`);
+  }
+  return result;
 }
 
-function bucketLabel(bucket: OverviewBucket, index: number): string {
-  return [
-    `时间桶 ${index + 1}`,
-    `${bucket.modelCount} 个模型调用`,
-    `${bucket.toolCount} 个工具调用`,
-    `${bucket.errorCount} 个失败`
-  ].join('，');
+function laneStyle(calls: Call[]): CSSProperties {
+  const rowCount =
+    calls.reduce(
+      (maximum, call) => Math.max(maximum, layoutFor(call).laneRow + 1),
+      0
+    ) || 1;
+  return {
+    minHeight: `calc(${rowCount} * 0.92rem + 0.25rem)`
+  };
 }
 </script>
 
 <style scoped>
 .trace-overview {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.9rem;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem;
   border: 1px solid var(--border-color);
   border-radius: 0.8rem;
   background: #fff;
@@ -141,87 +164,110 @@ function bucketLabel(bucket: OverviewBucket, index: number): string {
 }
 
 .trace-overview__header h2 {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .trace-overview__header > p,
 .trace-overview__footer {
   color: #728094;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
 }
 
 .trace-overview__eyebrow {
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.18rem;
   color: #68768a;
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.trace-overview__track {
-  position: relative;
+.trace-overview__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  align-items: center;
+  color: #657286;
+  font-size: 0.63rem;
+}
+
+.trace-overview__legend span:not(.trace-overview__legend-note) {
+  display: inline-flex;
+  gap: 0.22rem;
+  align-items: center;
+  font-weight: 700;
+}
+
+.trace-overview__legend span:not(.trace-overview__legend-note)::before {
+  width: 0.65rem;
+  height: 0.38rem;
+  border-radius: 0.12rem;
+  content: "";
+}
+
+.trace-overview__legend-model::before {
+  background: #a9c2df;
+}
+
+.trace-overview__legend-ttft::before {
+  background: #365f91;
+}
+
+.trace-overview__legend-tool::before {
+  background: #8bbca5;
+}
+
+.trace-overview__legend-note {
+  color: #7c8797;
+}
+
+.overview-lane {
   display: grid;
-  height: 3.4rem;
-  grid-template-columns: repeat(24, minmax(0, 1fr));
-  gap: 2px;
-  align-items: end;
-  padding: 0.35rem;
-  border: 1px solid #dce2e9;
-  border-radius: 0.55rem;
+  grid-template-columns: 4.8rem minmax(0, 1fr);
+  gap: 0.45rem;
+  align-items: start;
+}
+
+.overview-lane__header {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding-top: 0.12rem;
+  color: #536176;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.overview-lane__header strong {
+  display: grid;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #e8edf4;
+  color: #41536a;
+  font-size: 0.58rem;
+}
+
+.overview-lane__track {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #dce3eb;
+  border-radius: 0.38rem;
   background:
-    linear-gradient(to right, #edf1f5 1px, transparent 1px) 0 0 / 10% 100%,
+    linear-gradient(to right, transparent calc(25% - 1px), #e9edf2 25%, transparent calc(25% + 1px)),
+    linear-gradient(to right, transparent calc(50% - 1px), #e9edf2 50%, transparent calc(50% + 1px)),
+    linear-gradient(to right, transparent calc(75% - 1px), #e9edf2 75%, transparent calc(75% + 1px)),
     #f8fafc;
 }
 
-.trace-overview__selected {
+.overview-lane__empty {
   position: absolute;
-  z-index: 2;
-  top: 0.2rem;
-  bottom: 0.2rem;
-  width: 2px;
-  border-radius: 2px;
-  background: #e59b2f;
-  box-shadow: 0 0 0 2px rgb(229 155 47 / 16%);
-  transform: translateX(-1px);
-}
-
-.overview-bucket {
-  position: relative;
-  display: flex;
-  height: 100%;
-  gap: 1px;
-  align-items: end;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.overview-bucket:hover,
-.overview-bucket:focus-visible {
-  outline: 1px solid #5278aa;
-  outline-offset: 1px;
-}
-
-.overview-bucket__bar {
-  display: block;
-  min-height: 2px;
-  flex: 1;
-  border-radius: 2px 2px 0 0;
-}
-
-.overview-bucket__bar--model {
-  background: #5278aa;
-}
-
-.overview-bucket__bar--tool {
-  background: #71a58e;
-}
-
-.overview-bucket--error {
-  box-shadow: inset 0 -3px #c23b3b;
+  top: 50%;
+  left: 0.5rem;
+  color: #8a95a5;
+  font-size: 0.63rem;
+  transform: translateY(-50%);
 }
 
 .trace-overview__footer span:nth-child(2) {

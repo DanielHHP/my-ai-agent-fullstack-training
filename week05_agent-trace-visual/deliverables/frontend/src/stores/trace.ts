@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import type { Call, CatalogWarning, TraceView } from '@pi-trace-visual/shared';
-import { getTrace } from '../api/traces';
+import { getExampleTrace, getTrace } from '../api/traces';
 import { toApiError, type ApiErrorInfo } from '../api/client';
 
 export const useTraceStore = defineStore('trace', () => {
@@ -53,6 +53,38 @@ export const useTraceStore = defineStore('trace', () => {
     }
   }
 
+  async function loadExample(): Promise<TraceView | null> {
+    const sequence = ++requestSequence;
+    status.value = 'loading';
+    error.value = null;
+    selectedCallId.value = null;
+    rawCallId.value = null;
+    catalogWarnings.value = [];
+
+    try {
+      const nextTrace = await getExampleTrace();
+      if (sequence !== requestSequence) {
+        return null;
+      }
+      trace.value = nextTrace;
+      status.value =
+        nextTrace.completeness === 'partial' ? 'partial' : 'ready';
+      return nextTrace;
+    } catch (loadError: unknown) {
+      if (sequence !== requestSequence) {
+        return null;
+      }
+      trace.value = null;
+      status.value = 'failed';
+      error.value = toApiError(
+        loadError,
+        'EXAMPLE_LOAD_FAILED',
+        '默认示例加载失败。'
+      );
+      return null;
+    }
+  }
+
   function reset(): void {
     requestSequence += 1;
     status.value = 'idle';
@@ -80,6 +112,7 @@ export const useTraceStore = defineStore('trace', () => {
     catalogWarnings,
     error,
     load,
+    loadExample,
     reset,
     selectCall,
     setRawExpanded

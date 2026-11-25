@@ -7,10 +7,10 @@ import {
   hasActiveCallFilter,
   resultScopeLabel
 } from '../features/call/call-view';
-import { createTask003InteractionTrace } from './fixtures/trace-fixtures';
+import { createInteractionTrace } from '../test/factories/trace-factory';
 
 describe('call search and filters', () => {
-  const trace = createTask003InteractionTrace();
+  const trace = createInteractionTrace();
 
   it.each([
     ['deepseek', ['model-1']],

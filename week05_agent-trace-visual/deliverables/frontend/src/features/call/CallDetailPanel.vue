@@ -196,6 +196,7 @@
         v-if="trace"
         :trace-id="trace.traceId"
         :call="call"
+        :is-example="Boolean(trace.isExample)"
       />
     </template>
   </section>

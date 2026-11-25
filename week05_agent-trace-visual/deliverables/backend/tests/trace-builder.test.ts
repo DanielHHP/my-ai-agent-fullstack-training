@@ -28,7 +28,7 @@ describe('TraceBuilder', () => {
       errorSummary: null
     });
     builder.beginToolCall('tool-1', 'read', {
-      path: '/Users/example/project/a.ts'
+      path: '/workspace/demo-project/a.ts'
     });
     clock.advance(80);
     builder.finishToolCall('tool-1', { content: 'ok' }, false, 80);

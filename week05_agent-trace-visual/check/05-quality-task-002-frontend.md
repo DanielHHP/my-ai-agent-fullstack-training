@@ -50,7 +50,7 @@
 真实数据启动：
 
 ```bash
-PI_TRACE_VISUAL_DIR=/tmp/pi-trace-acceptance.1lAi02 npm start
+PI_TRACE_VISUAL_DIR=<真实 Trace 验收临时目录> npm start
 ```
 
 验证结果：

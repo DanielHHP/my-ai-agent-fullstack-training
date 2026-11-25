@@ -113,9 +113,9 @@ interface ViewState {
 │ 产品标识 | 本地数据状态 | 示例入口                               │
 ├───────────────┬────────────────────────────────┬─────────────────┤
 │ 工作区        │ Trace 汇总                     │ 调用详情        │
-│ Session 列表  │ 压缩总览                       │ 概览            │
+│ Session 列表  │ 压缩总览（模型/工具双轨）      │ 概览            │
 │ Trace 列表    │ 工具栏                         │ 时间与 Token    │
-│               │ Turn 分组瀑布时间轴            │ 关系/输入输出   │
+│               │ Turn 瀑布调用列表              │ 关系/输入输出   │
 │               │                                │ 原始内容（折叠）│
 └───────────────┴────────────────────────────────┴─────────────────┘
 ```
@@ -134,7 +134,7 @@ interface ViewState {
 | `NavigationPanel` | catalog | select trace | Session/Trace/示例选择 |
 | `TraceSummary` | summary | — | 七项 Trace 指标与部分数据标记 |
 | `TraceToolbar` | view store | mode/filter/query/fold actions | 时长、Turn/Tool Call、搜索 |
-| `TraceOverview` | calls、relations | seek | 压缩轨道与时间范围 |
+| `TraceOverview` | calls、selectedCallId | select call | 模型/工具水平双轨、TTFT 占比与时间范围 |
 | `TurnTimeline` | turns、calls、fold state | select call | Turn 分组与虚拟化 |
 | `TimelineCallRow` | call | select/expand | 调用状态、名称、摘要、时间条 |
 | `CallDetailPanel` | selected call | close/expand raw | 详情和状态 |
@@ -148,7 +148,10 @@ interface ViewState {
 - 行位置 = `(call.startedAt - trace.startedAt) / trace.totalDuration`。
 - 条宽 = `call.durationMs / trace.totalDuration`。
 - 同一条时间轴中的重叠区间自然表达并行。
-- 工具和模型可有独立轨道或相同 Turn 内分层。
+- 压缩总览固定拆为“模型调用”“工具调用”两条水平主轨。
+- 同一主轨内的重叠调用自动分配子行，避免互相遮挡；不同主轨之间不合并。
+- 模型调用条内部用深色子块表示 `ttftMs / generationMs`。
+- 总览下方的明细区使用按 Turn 分组的瀑布列表行；每行显示调用概要、开始时间和真实持续时间条。
 
 ### 7.2 等宽步骤
 
@@ -156,17 +159,19 @@ interface ViewState {
 - 保留原始 `startedAt` 和 `durationMs` 文本。
 - 使用连接线、Turn 分组或并行标记表达真实关系。
 - 不允许用视觉顺序覆盖真实事件顺序。
+- 压缩总览中的完整调用条采用等宽视觉宽度，但模型条内部 TTFT 子块仍按真实生成耗时占比绘制。
 
 ### 7.3 压缩总览
 
-- 以固定 bucket 数表示全部 Turn/Call 密度。
-- 支持点击或拖动定位到主时间轴。
-- bucket 只用于视觉压缩，详情仍读取原始调用。
+- 使用独立的模型调用与工具调用水平轨道铺开全部可见调用。
+- 模型轨道中的调用条内部显示 TTFT 子块，工具轨道不显示 TTFT。
+- 点击任一总览调用会同步选中该调用并打开详情。
+- 筛选后的局部调用集合同步到总览，但 Trace 时间范围和汇总仍基于完整数据。
 
 ### 7.4 大规模数据
 
 - 50 Turn/500 Call：默认完整渲染并保留在首屏内。
-- 2000 Call：Turn/Tool Call 默认折叠，时间轴按视口虚拟化。
+- 2000 Call：按段导航，每段最多渲染 400 Call；末项可达且汇总保持全量。
 - 搜索使用纯函数与 150ms 防抖；结果高亮但不改变全量汇总。
 
 ## 8. 折叠与选择

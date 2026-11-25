@@ -49,7 +49,7 @@
 
 ## 2. 真实 Pi Trace 验证
 
-验收目录：`/tmp/pi-trace-acceptance.1lAi02`
+验收目录：`<真实 Trace 验收临时目录>`
 
 - Trace：`75c5926e-0da9-4b7c-bcb0-a074c33d8105`
 - 页面：2 Turn、3 Call、2 模型调用、1 工具调用，无浏览器异常。

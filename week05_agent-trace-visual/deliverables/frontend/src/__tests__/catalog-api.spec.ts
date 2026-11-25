@@ -8,7 +8,7 @@ import {
   getSessions,
   getTrace
 } from '../api/traces';
-import { createParallelTrace } from './fixtures/trace-fixtures';
+import { createParallelTrace } from '../test/factories/trace-factory';
 
 const warning: CatalogWarning = {
   code: 'TRACE_PARSE_FAILED',

@@ -51,6 +51,6 @@
 - 完成日期：2026-11-24
 - 自动门禁：`npm run typecheck`、`npm run test`、`npm run lint`、`npm run build` 全部通过。
 - 前端测试：12 个文件、45 个用例；行覆盖率 84.48%、分支覆盖率 73.13%。
-- 真实数据：`/tmp/pi-trace-acceptance.1lAi02`，2 Turn、3 Call、2 模型调用、1 工具调用、0 错误。
+- 真实数据：`<真实 Trace 验收临时目录>`，2 Turn、3 Call、2 模型调用、1 工具调用、0 错误。
 - 截图基线：`check/assets/task-002-real-trace-desktop.png`、`check/assets/task-002-real-trace-mobile.png`、`check/assets/task-002-deep-link-warning.png`。
 - 修复记录：生产 `/traces/*`、`/examples/*` 深链已回退到 SPA shell；Catalog 文件级警告已显示为非阻断提示。

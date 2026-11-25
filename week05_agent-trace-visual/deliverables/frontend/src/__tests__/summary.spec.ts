@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createParallelTrace, createTraceFixture, makeModelCall, makeToolCall } from './fixtures/trace-fixtures';
+import { createParallelTrace, createTraceFixture, makeModelCall, makeToolCall } from '../test/factories/trace-factory';
 import { deriveTraceSummary } from '../features/trace/trace-data';
 
 describe('deriveTraceSummary', () => {

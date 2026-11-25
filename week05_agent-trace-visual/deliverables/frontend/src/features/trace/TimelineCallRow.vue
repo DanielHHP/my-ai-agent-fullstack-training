@@ -8,7 +8,8 @@
     }"
     :data-call-id="call.id"
     :aria-pressed="selected"
-    :aria-label="`${call.name}，${statusLabel(call.status)}，开始 ${formatTimestamp(call.startedAt)}，持续 ${formatDuration(call.durationMs)}`"
+    :aria-label="accessibleLabel"
+    :title="accessibleLabel"
     @click="$emit('select', call.id)"
   >
     <span class="timeline-call__label">
@@ -38,6 +39,12 @@
           class="timeline-call__relation"
         >
           子调用 · 父：{{ parentName }}
+        </span>
+        <span
+          v-if="summaryText"
+          class="timeline-call__summary"
+        >
+          {{ summaryText }}
         </span>
       </span>
     </span>
@@ -94,6 +101,48 @@ const barStyle = computed<CSSProperties>(() => ({
   left: `${props.layout.leftPercent}%`,
   width: `max(3px, ${props.layout.widthPercent}%)`
 }));
+
+const summaryText = computed(() => {
+  const evidence =
+    props.call.type === 'tool'
+      ? props.call.tool.errorSummary ||
+        props.call.tool.resultSummary ||
+        props.call.tool.argumentsSummary ||
+        props.call.errorSummary
+      : props.call.outputSummary ||
+        props.call.errorSummary ||
+        props.call.inputSummary;
+  const first = props.call.inputSummary.trim();
+  const second = evidence?.trim() ?? '';
+
+  if (first && second && first !== second) {
+    return `${first} → ${second}`;
+  }
+  return first || second;
+});
+
+const accessibleLabel = computed(() => {
+  const details = [
+    props.call.name,
+    props.call.type === 'model' ? '模型调用' : '工具调用',
+    statusLabel(props.call.status),
+    `开始 ${formatTimestamp(props.call.startedAt)}`,
+    `持续 ${formatDuration(props.call.durationMs)}`
+  ];
+  if (props.call.type === 'model') {
+    details.push(
+      `首 Token ${formatDuration(props.call.model.ttftMs)}`,
+      `生成 ${formatDuration(props.call.model.generationMs)}`
+    );
+  }
+  if (props.parentName) {
+    details.push(`父调用 ${props.parentName}`);
+  }
+  if (summaryText.value) {
+    details.push(`概要 ${summaryText.value}`);
+  }
+  return details.join('，');
+});
 </script>
 
 <style scoped>
@@ -210,6 +259,20 @@ const barStyle = computed<CSSProperties>(() => ({
   overflow: hidden;
   color: #536c8e;
   font-size: 0.66rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-call__summary {
+  overflow: hidden;
+  max-width: 34rem;
+  color: #56677d;
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+  font-size: 0.64rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

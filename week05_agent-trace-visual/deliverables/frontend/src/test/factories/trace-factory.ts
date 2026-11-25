@@ -307,13 +307,21 @@ export function createTraceWithCallCount(callCount: number): TraceView {
       });
     }
     turns[turnIndex - 1]?.callIds.push(callId);
+    const common = {
+      id: callId,
+      turnId: `turn-${turnIndex}`,
+      startMs: (turnIndex - 1) * 1_000 + (index % callsPerTurn) * 15,
+      durationMs: 100
+    };
     calls.push(
-      makeModelCall({
-        id: callId,
-        turnId: `turn-${turnIndex}`,
-        startMs: (turnIndex - 1) * 1_000 + (index % callsPerTurn) * 15,
-        durationMs: 100
-      })
+      index % 2 === 0
+        ? makeModelCall(common)
+        : makeToolCall({
+            ...common,
+            name: 'read',
+            argumentsSummary: '{"path":"src/demo.ts"}',
+            resultSummary: 'fixture content'
+          })
     );
   }
 
@@ -329,7 +337,7 @@ export function createTraceWithCallCount(callCount: number): TraceView {
   });
 }
 
-export function createTask003InteractionTrace(): TraceView {
+export function createInteractionTrace(): TraceView {
   const calls = [
     makeModelCall({
       id: 'model-1',

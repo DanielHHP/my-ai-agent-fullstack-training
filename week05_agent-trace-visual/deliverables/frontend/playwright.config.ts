@@ -22,12 +22,13 @@ export default defineConfig({
   webServer: {
     command: 'npm --prefix .. run build && npm --prefix .. start',
     url: 'http://127.0.0.1:8787/healthz',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
     env: {
       PI_TRACE_VISUAL_DIR: fileURLToPath(
         new URL('../.e2e-traces', import.meta.url)
-      )
+      ),
+      PORT: '8787'
     }
   }
 });

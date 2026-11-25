@@ -12,6 +12,8 @@
     "build": "npm run build --workspace @pi-trace-visual/shared && npm run build --workspace @pi-trace-visual/backend && npm run build --workspace @pi-trace-visual/frontend",
     "typecheck": "npm run build --workspace @pi-trace-visual/shared && npm run typecheck --workspace @pi-trace-visual/backend && npm run typecheck --workspace @pi-trace-visual/frontend",
     "test": "npm run build --workspace @pi-trace-visual/shared && npm run test --workspace @pi-trace-visual/backend && npm run test --workspace @pi-trace-visual/frontend",
+    "test:coverage": "npm run build --workspace @pi-trace-visual/shared && npm run test:coverage --workspace @pi-trace-visual/backend && npm run test:coverage --workspace @pi-trace-visual/frontend",
+    "test:e2e": "npm run test:e2e --workspace @pi-trace-visual/frontend",
     "lint": "eslint .",
     "dev": "npm run build --workspace @pi-trace-visual/shared && concurrently -k -n backend,frontend \"npm run dev --workspace @pi-trace-visual/backend\" \"npm run dev --workspace @pi-trace-visual/frontend\"",
     "start": "npm run start --workspace @pi-trace-visual/backend"
@@ -26,6 +28,6 @@
     "typescript-eslint": "8.74.0"
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

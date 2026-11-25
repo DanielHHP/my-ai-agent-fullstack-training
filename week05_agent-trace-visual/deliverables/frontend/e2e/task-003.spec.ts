@@ -1,16 +1,16 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
-import type { TraceView } from '@pi-trace-visual/shared';
+import { expect, test } from '@playwright/test';
 import {
-  createTask003InteractionTrace,
+  createInteractionTrace,
   createTraceWithCallCount
-} from '../src/__tests__/fixtures/trace-fixtures';
+} from '../src/test/factories/trace-factory';
+import { interceptTraceApi } from './helpers/trace-api';
 
 test('500 Call trace scrolls, selects, switches time mode, and preserves totals', async ({
   page
 }) => {
   const trace = createTraceWithCallCount(500);
-  await interceptTrace(page, trace);
+  await interceptTraceApi(page, trace);
   await page.goto('/traces/trace-test', { waitUntil: 'networkidle' });
 
   const rows = page.locator('[data-call-id]');
@@ -31,6 +31,9 @@ test('500 Call trace scrolls, selects, switches time mode, and preserves totals'
     .poll(() => scroller.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0);
 
+  for (let index = 0; index < 6; index += 1) {
+    await page.getByRole('button', { name: '放大时间轴' }).click();
+  }
   await page.locator('[data-call-id="call-250"]').click();
   await expect(page.getByRole('heading', { name: 'model-a', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '等宽步骤' }).click();
@@ -52,8 +55,8 @@ test('500 Call trace scrolls, selects, switches time mode, and preserves totals'
 test('multi-tool, failed, and parallel fixture keeps search, fold, mode, and selection independent', async ({
   page
 }) => {
-  const trace = createTask003InteractionTrace();
-  await interceptTrace(page, trace);
+  const trace = createInteractionTrace();
+  await interceptTraceApi(page, trace);
   await page.goto('/traces/trace-test', { waitUntil: 'networkidle' });
 
   const search = page.getByRole('searchbox');
@@ -97,12 +100,12 @@ test('multi-tool, failed, and parallel fixture keeps search, fold, mode, and sel
 test('raw data loads only after explicit expansion', async ({
   page
 }) => {
-  const trace = createTask003InteractionTrace();
+  const trace = createInteractionTrace();
   const toolCall = trace.calls.find((call) => call.id === 'tool-read');
   if (!toolCall || toolCall.type !== 'tool') {
     throw new Error('raw fixture tool missing');
   }
-  await interceptTrace(page, trace);
+  await interceptTraceApi(page, trace);
   await page.route(
     new RegExp(
       `/api/v1/traces/${trace.traceId}/calls/${toolCall.id}/raw$`
@@ -163,8 +166,8 @@ test.describe('390px detail drawer', () => {
   test('opens with trapped focus, closes with Escape, and restores focus', async ({
     page
   }) => {
-    const trace = createTask003InteractionTrace();
-    await interceptTrace(page, trace);
+    const trace = createInteractionTrace();
+    await interceptTraceApi(page, trace);
     await page.goto(`/traces/${trace.traceId}`, {
       waitUntil: 'networkidle'
     });
@@ -193,81 +196,6 @@ test.describe('390px detail drawer', () => {
     await expect(trigger).toBeFocused();
   });
 });
-
-async function interceptTrace(page: Page, trace: TraceView): Promise<void> {
-  await page.route(/\/api\/v1\/workspaces$/, (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          items: [
-            {
-              id: 'local',
-              name: 'Local Pi traces',
-              sourceType: 'filesystem',
-              readOnly: true
-            }
-          ]
-        }
-      }
-    })
-  );
-  await page.route(/\/api\/v1\/sessions(?:\?.*)?$/, (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          items: [
-            {
-              id: trace.session.id,
-              name: trace.session.name,
-              cwdSummary: trace.session.cwdSummary,
-              traceCount: 1,
-              lastActivityAt: trace.startedAt
-            }
-          ],
-          nextCursor: null
-        },
-        meta: { catalogWarnings: [] }
-      }
-    })
-  );
-  await page.route(
-    new RegExp(`/api/v1/sessions/${trace.session.id}/traces$`),
-    (route) =>
-      route.fulfill({
-        json: {
-          data: {
-            items: [
-              {
-                traceId: trace.traceId,
-                startedAt: trace.startedAt,
-                endedAt: trace.endedAt,
-                totalDurationMs: trace.summary.totalDurationMs,
-                turnCount: trace.summary.turnCount,
-                callCount: trace.summary.callCount,
-                modelCallCount: trace.summary.modelCallCount,
-                toolCallCount: trace.summary.toolCallCount,
-                errorCount: trace.summary.errorCount,
-                mainModel: trace.summary.mainModel,
-                status: trace.status,
-                completeness: trace.completeness
-              }
-            ]
-          },
-          meta: { catalogWarnings: [] }
-        }
-      })
-  );
-  await page.route(
-    new RegExp(`/api/v1/traces/${trace.traceId}$`),
-    (route) =>
-      route.fulfill({
-        json: {
-          data: trace,
-          meta: { catalogWarnings: [] }
-        }
-      })
-  );
-}
 
 function screenshot(name: string): string {
   return fileURLToPath(new URL(`../../../check/assets/${name}`, import.meta.url));

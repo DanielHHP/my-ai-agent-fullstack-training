@@ -148,6 +148,7 @@ export const TraceRecordSchema = z.object({
 export const TraceViewSchema = z.object({
   schemaVersion: z.literal(1),
   traceId: z.string().min(1),
+  isExample: z.boolean().optional(),
   meta: z.object({
     traceId: z.string().min(1),
     sessionId: z.string().min(1),

@@ -4,7 +4,7 @@ import TraceSummary from '../features/trace/TraceSummary.vue';
 import TraceOverview from '../features/trace/TraceOverview.vue';
 import CallDetailPanel from '../features/call/CallDetailPanel.vue';
 import { deriveTraceSummary } from '../features/trace/trace-data';
-import { createParallelTrace } from './fixtures/trace-fixtures';
+import { createParallelTrace } from '../test/factories/trace-factory';
 
 describe('trace presentation components', () => {
   it('renders all seven summary metrics', () => {
@@ -20,24 +20,47 @@ describe('trace presentation components', () => {
     expect(wrapper.text()).toContain('model-b');
   });
 
-  it('renders the compressed overview and emits a seek ratio', async () => {
+  it('renders horizontal model/tool lanes with TTFT proportion and selection', async () => {
     const trace = createParallelTrace();
     const wrapper = mount(TraceOverview, {
       props: {
         trace,
-        selectedCallId: 'model-1'
+        selectedCallId: 'model-1',
+        timeMode: 'equal-step'
       }
     });
 
-    expect(wrapper.findAll('.overview-bucket')).toHaveLength(24);
-    expect(wrapper.find('.trace-overview__selected').exists()).toBe(true);
+    expect(wrapper.findAll('.overview-lane')).toHaveLength(2);
+    expect(
+      wrapper
+        .get('[data-lane-type="model"]')
+        .findAll('[data-overview-call-id]')
+    ).toHaveLength(2);
+    expect(
+      wrapper
+        .get('[data-lane-type="tool"]')
+        .findAll('[data-overview-call-id]')
+    ).toHaveLength(3);
+    expect(wrapper.find('.overview-call--model').exists()).toBe(true);
+    expect(wrapper.find('.overview-call--tool').exists()).toBe(true);
+    expect(
+      wrapper.get('[data-overview-call-id="model-1"] .overview-call__ttft')
+        .attributes('style')
+    ).toContain('10%');
+    expect(
+      wrapper
+        .find('[data-overview-call-id="tool-1"] .overview-call__ttft')
+        .exists()
+    ).toBe(false);
+    expect(
+      wrapper
+        .get('[data-overview-call-id="model-1"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
 
-    await wrapper.findAll('.overview-bucket')[12]?.trigger('click');
+    await wrapper.get('[data-overview-call-id="tool-1"]').trigger('click');
 
-    const ratio = wrapper.emitted('seek')?.[0]?.[0];
-    expect(ratio).toBeTypeOf('number');
-    expect(ratio).toBeGreaterThan(0.4);
-    expect(ratio).toBeLessThan(0.6);
+    expect(wrapper.emitted('select-call')?.[0]).toEqual(['tool-1']);
   });
 
   it('renders selection guidance and basic selected-call facts', () => {

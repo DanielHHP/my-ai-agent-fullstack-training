@@ -38,7 +38,7 @@ export function createBuilder(
     sessionId: overrides.sessionId ?? 'session-1',
     sessionName: overrides.sessionName ?? 'Test session',
     sessionStartedAt: '2026-11-24T00:00:00.000Z',
-    cwd: '/Users/example/project',
+    cwd: '/workspace/demo-project',
     piVersion: '1.5.2',
     clock
   });
@@ -73,7 +73,7 @@ export function buildSuccessfulTrace(
     errorSummary: null
   });
   builder.beginToolCall('tool-1', 'read', {
-    path: '/Users/example/project/src/index.ts'
+    path: '/workspace/demo-project/src/index.ts'
   });
   clock.advance(50);
   builder.finishToolCall('tool-1', { content: 'file content' }, false, 50);

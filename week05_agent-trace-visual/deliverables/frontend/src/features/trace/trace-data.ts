@@ -29,6 +29,8 @@ export interface TimelineCallLayout {
   stepIndex: number;
   stepCount: number;
   parallelGroupSize: number;
+  laneRow: number;
+  ttftRatioPercent: number;
 }
 
 export interface TimelineLayout {
@@ -225,6 +227,22 @@ export function calculateTimelineLayout(
   }
   finishGroup();
 
+  const laneRowByCallId = new Map<string, number>();
+  const laneEnds = new Map<string, number[]>();
+  for (const call of sortedCalls) {
+    const laneKey = `${call.turnId}:${call.type}`;
+    const ends = laneEnds.get(laneKey) ?? [];
+    const startMs = parseTimestamp(call.startedAt) ?? bounds.startMs;
+    const endMs = startMs + Math.max(1, call.durationMs ?? 0);
+    let row = ends.findIndex((laneEnd) => laneEnd <= startMs);
+    if (row < 0) {
+      row = ends.length;
+    }
+    ends[row] = endMs;
+    laneEnds.set(laneKey, ends);
+    laneRowByCallId.set(call.id, row);
+  }
+
   const stepCount =
     mode === 'equal-step'
       ? Math.max(
@@ -238,6 +256,16 @@ export function calculateTimelineLayout(
     const startOffsetMs = Math.max(0, startMs - bounds.startMs);
     const durationMs = Math.max(0, call.durationMs ?? 0);
     const step = overlapByCallId.get(call.id);
+    const laneRow = laneRowByCallId.get(call.id) ?? 0;
+    const ttftRatioPercent =
+      call.type === 'model' &&
+      call.model.ttftMs !== null &&
+      call.model.generationMs > 0
+        ? Math.min(
+            100,
+            Math.max(0, call.model.ttftMs / call.model.generationMs * 100)
+          )
+        : 0;
 
     if (mode === 'equal-step') {
       return {
@@ -247,7 +275,9 @@ export function calculateTimelineLayout(
         widthPercent: 100 / Math.max(1, stepCount),
         stepIndex: step?.index ?? 0,
         stepCount,
-        parallelGroupSize: step?.size ?? 1
+        parallelGroupSize: step?.size ?? 1,
+        laneRow,
+        ttftRatioPercent
       };
     }
 
@@ -261,7 +291,9 @@ export function calculateTimelineLayout(
       ),
       stepIndex: 0,
       stepCount: 0,
-      parallelGroupSize: step?.size ?? 1
+      parallelGroupSize: step?.size ?? 1,
+      laneRow,
+      ttftRatioPercent
     };
   });
 

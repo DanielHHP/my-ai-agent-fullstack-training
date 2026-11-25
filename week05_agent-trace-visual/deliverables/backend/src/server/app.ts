@@ -7,13 +7,16 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest
 } from 'fastify';
+import { TraceViewSchema } from '@pi-trace-visual/shared';
 import { TraceCatalog } from '../catalog/trace-catalog.js';
 import { resolveTraceRoot } from '../catalog/trace-root.js';
+import { loadDefaultExampleTrace } from '../examples/default-trace.js';
 
 export interface AppOptions {
   staticRoot?: string;
   logger?: boolean;
   catalog?: TraceCatalog;
+  exampleLoader?: () => unknown;
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -112,6 +115,30 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       generatedAt: new Date().toISOString()
     }
   }));
+
+  app.get('/api/v1/examples/default', async (request, reply) => {
+    reply.header('cache-control', 'private, max-age=0, must-revalidate');
+    try {
+      const example = options.exampleLoader
+        ? TraceViewSchema.parse(options.exampleLoader())
+        : loadDefaultExampleTrace();
+      return reply.send({
+        data: example,
+        meta: {
+          requestId: request.id,
+          generatedAt: new Date().toISOString()
+        }
+      });
+    } catch {
+      return reply.code(500).send({
+        error: {
+          code: 'EXAMPLE_LOAD_FAILED',
+          message: 'The bundled example trace could not be loaded.',
+          requestId: request.id
+        }
+      });
+    }
+  });
 
   app.get<{ Querystring: { limit?: string } }>(
     '/api/v1/sessions',
