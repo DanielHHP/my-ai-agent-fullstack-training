@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_05_eur5BnKpU4UkXOeSb1Al3621",
+  "content": {
+    "arguments": {
+      "path": "fixtures/orders.json",
+      "offset": 1,
+      "limit": 200
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"members\": {\n    \"basic\": {\n      \"tier\": \"basic\"\n    },\n    \"gold\": {\n      \"tier\": \"gold\"\n    }\n  },\n  \"orders\": {\n    \"basic\": {\n      \"taxRate\": 0.08,\n      \"items\": [\n        {\n          \"sku\": \"BASIC-01\",\n          \"unitPrice\": 60,\n          \"quantity\": 2\n        }\n      ]\n    },\n    \"gold\": {\n      \"taxRate\": 0.08,\n      \"items\": [\n        {\n          \"sku\": \"GOLD-01\",\n          \"unitPrice\": 80,\n          \"quantity\": 2\n        },\n        {\n          \"sku\": \"GOLD-02\",\n          \"unitPrice\": 40,\n          \"quantity\": 1\n        }\n      ]\n    }\n  }\n}\n"
+        }
+      ],
+      "details": null,
+      "structuredContent": "{\n  \"members\": {\n    \"basic\": {\n      \"tier\": \"basic\"\n    },\n    \"gold\": {\n      \"tier\": \"gold\"\n    }\n  },\n  \"orders\": {\n    \"basic\": {\n      \"taxRate\": 0.08,\n      \"items\": [\n        {\n          \"sku\": \"BASIC-01\",\n          \"unitPrice\": 60,\n          \"quantity\": 2\n        }\n      ]\n    },\n    \"gold\": {\n      \"taxRate\": 0.08,\n      \"items\": [\n        {\n          \"sku\": \"GOLD-01\",\n          \"unitPrice\": 80,\n          \"quantity\": 2\n        },\n        {\n          \"sku\": \"GOLD-02\",\n          \"unitPrice\": 40,\n          \"quantity\": 1\n        }\n      ]\n    }\n  }\n}\n"
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

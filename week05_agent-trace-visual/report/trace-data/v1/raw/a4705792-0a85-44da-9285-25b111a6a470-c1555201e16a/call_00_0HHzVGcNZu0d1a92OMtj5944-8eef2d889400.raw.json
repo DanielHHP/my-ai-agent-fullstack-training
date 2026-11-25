@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_00_0HHzVGcNZu0d1a92OMtj5944",
+  "content": {
+    "arguments": {
+      "pattern": "subtotal - 15|percentageDiscount",
+      "path": ".",
+      "context": 2
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "src/price-rules.js-3- }\nsrc/price-rules.js-4- \nsrc/price-rules.js:5: export function percentageDiscount(amount, percent) {\nsrc/price-rules.js-6-   return roundCurrency(amount * (1 - percent / 100));\nsrc/price-rules.js-7- }\nsrc/order-pipeline.js-1- import {\nsrc/order-pipeline.js-2-   calculateTax,\nsrc/order-pipeline.js:3:   percentageDiscount,\nsrc/order-pipeline.js-4-   roundCurrency\nsrc/order-pipeline.js-5- } from './price-rules.js';\nsrc/order-pipeline.js-18-   const discounted =\nsrc/order-pipeline.js-19-     member?.tier === 'gold'\nsrc/order-pipeline.js:20:       ? roundCurrency(subtotal - 15)\nsrc/order-pipeline.js:21:       : percentageDiscount(subtotal, 0);\nsrc/order-pipeline.js-22-   const tax = calculateTax(discounted, taxRate);\nsrc/order-pipeline.js-23- "
+        }
+      ],
+      "details": null
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

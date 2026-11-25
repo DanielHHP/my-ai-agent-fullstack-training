@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_01_WdE2YuZW0hZLaFap20Tr1870",
+  "content": {
+    "arguments": {
+      "path": "package.json",
+      "offset": 1,
+      "limit": 100
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"name\": \"pi-trace-order-demo\",\n  \"version\": \"1.0.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n\n"
+        }
+      ],
+      "details": null,
+      "structuredContent": "{\n  \"name\": \"pi-trace-order-demo\",\n  \"version\": \"1.0.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n\n"
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

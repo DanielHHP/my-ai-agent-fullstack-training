@@ -1,0 +1,37 @@
+{
+  "members": {
+    "basic": {
+      "tier": "basic"
+    },
+    "gold": {
+      "tier": "gold"
+    }
+  },
+  "orders": {
+    "basic": {
+      "taxRate": 0.08,
+      "items": [
+        {
+          "sku": "BASIC-01",
+          "unitPrice": 60,
+          "quantity": 2
+        }
+      ]
+    },
+    "gold": {
+      "taxRate": 0.08,
+      "items": [
+        {
+          "sku": "GOLD-01",
+          "unitPrice": 80,
+          "quantity": 2
+        },
+        {
+          "sku": "GOLD-02",
+          "unitPrice": 40,
+          "quantity": 1
+        }
+      ]
+    }
+  }
+}

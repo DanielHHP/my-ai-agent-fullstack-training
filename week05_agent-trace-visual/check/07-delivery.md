@@ -36,6 +36,7 @@
 | 最终实现说明 | `design/09-final-implementation.md` |
 | 覆盖率报告 | `check/06-coverage.md` |
 | 需求追溯 | `check/01-traceability-matrix.md` |
+| 验收报告 | `report/acceptance-report.md` |
 | 截图 | `check/assets/task-004-*.png` |
 
 ## 质量门禁最终结论

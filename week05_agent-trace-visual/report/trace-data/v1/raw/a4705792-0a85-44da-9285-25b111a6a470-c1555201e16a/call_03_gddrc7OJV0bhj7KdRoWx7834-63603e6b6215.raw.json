@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_03_gddrc7OJV0bhj7KdRoWx7834",
+  "content": {
+    "arguments": {
+      "path": "src/price-rules.js",
+      "offset": 1,
+      "limit": 200
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "export function roundCurrency(value) {\n  return Math.round((value + Number.EPSILON) * 100) / 100;\n}\n\nexport function percentageDiscount(amount, percent) {\n  return roundCurrency(amount * (1 - percent / 100));\n}\n\nexport function calculateTax(amount, rate) {\n  return roundCurrency(amount * rate);\n}\n\n"
+        }
+      ],
+      "details": null,
+      "structuredContent": "export function roundCurrency(value) {\n  return Math.round((value + Number.EPSILON) * 100) / 100;\n}\n\nexport function percentageDiscount(amount, percent) {\n  return roundCurrency(amount * (1 - percent / 100));\n}\n\nexport function calculateTax(amount, rate) {\n  return roundCurrency(amount * rate);\n}\n\n"
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

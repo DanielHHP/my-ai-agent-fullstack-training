@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_02_D5gFV6vzT174kA4VvX6z7969",
+  "content": {
+    "arguments": {
+      "path": "src/order-pipeline.js",
+      "offset": 1,
+      "limit": 200
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "import {\n  calculateTax,\n  percentageDiscount,\n  roundCurrency\n} from './price-rules.js';\n\nexport function calculateSubtotal(items) {\n  return roundCurrency(\n    items.reduce(\n      (total, item) => total + item.unitPrice * item.quantity,\n      0\n    )\n  );\n}\n\nexport function calculateOrder(items, member, taxRate) {\n  const subtotal = calculateSubtotal(items);\n  const discounted =\n    member?.tier === 'gold'\n      ? roundCurrency(subtotal - 15)\n      : percentageDiscount(subtotal, 0);\n  const tax = calculateTax(discounted, taxRate);\n\n  return {\n    subtotal,\n    discounted,\n    tax,\n    total: roundCurrency(discounted + tax)\n  };\n}\n\n"
+        }
+      ],
+      "details": null,
+      "structuredContent": "import {\n  calculateTax,\n  percentageDiscount,\n  roundCurrency\n} from './price-rules.js';\n\nexport function calculateSubtotal(items) {\n  return roundCurrency(\n    items.reduce(\n      (total, item) => total + item.unitPrice * item.quantity,\n      0\n    )\n  );\n}\n\nexport function calculateOrder(items, member, taxRate) {\n  const subtotal = calculateSubtotal(items);\n  const discounted =\n    member?.tier === 'gold'\n      ? roundCurrency(subtotal - 15)\n      : percentageDiscount(subtotal, 0);\n  const tax = calculateTax(discounted, taxRate);\n\n  return {\n    subtotal,\n    discounted,\n    tax,\n    total: roundCurrency(discounted + tax)\n  };\n}\n\n"
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

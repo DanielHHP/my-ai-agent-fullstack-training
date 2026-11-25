@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_01_ET_gHC0jCkhUubs6L5JNyze7040",
+  "content": {
+    "arguments": {
+      "pattern": "**/*",
+      "path": ".",
+      "limit": 200
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "README.md\nfixtures/\nfixtures/orders.json\npackage.json\nsrc/\nsrc/order-pipeline.js\nsrc/price-rules.js\ntest/\ntest/order-pipeline.test.js"
+        }
+      ],
+      "details": null
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

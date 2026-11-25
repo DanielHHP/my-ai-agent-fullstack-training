@@ -11,8 +11,8 @@ const dataRoot = path.join(root, 'v1');
 const traceRelativePath = path.join(
   'v1',
   'sessions',
-  '01a20e16-3966-752d-abae-7d7771366373-acce88fef9ad',
-  '75c5926e-0da9-4b7c-bcb0-a074c33d8105.trace.json'
+  '01a2103a-a9f6-7408-98d4-ba6850baf768-b3df6210bfa8',
+  'a4705792-0a85-44da-9285-25b111a6a470.trace.json'
 );
 const tracePath = path.join(root, traceRelativePath);
 const sensitivePattern =
@@ -24,15 +24,20 @@ const trace = JSON.parse(traceText);
 assert(trace.schemaVersion === 1, 'schemaVersion must be 1');
 assert(trace.meta?.source === 'pi-extension', 'source must be pi-extension');
 assert(trace.trace?.durationMs > 0, 'trace duration must be positive');
-assert(trace.turns?.length === 2, 'manual evidence must contain 2 Turns');
-assert(trace.calls?.length === 3, 'manual evidence must contain 3 Calls');
+assert(trace.turns?.length === 6, 'manual evidence must contain 6 Turns');
+assert(trace.calls?.length === 17, 'manual evidence must contain 17 Calls');
 assert(
-  trace.calls.filter((call) => call.type === 'model').length === 2,
-  'manual evidence must contain 2 model calls'
+  trace.calls.filter((call) => call.type === 'model').length === 6,
+  'manual evidence must contain 6 model calls'
 );
 assert(
-  trace.calls.filter((call) => call.type === 'tool').length === 1,
-  'manual evidence must contain 1 tool call'
+  trace.calls.filter((call) => call.type === 'tool').length === 11,
+  'manual evidence must contain 11 tool calls'
+);
+assert(
+  trace.relations?.filter((relation) => relation.kind === 'parallel').length ===
+    16,
+  'manual evidence must contain 16 parallel relations'
 );
 
 const turnIds = new Set(trace.turns.map((turn) => turn.id));
@@ -93,23 +98,26 @@ assert(
 );
 
 const rawCalls = calls.filter((call) => call.tool?.rawRef);
-assert(rawCalls.length >= 1, 'at least one rawRef is required');
-const rawCall = rawCalls[0];
-const rawRelativePath = rawCall.tool.rawRef;
-assert(
-  !path.isAbsolute(rawRelativePath) && !rawRelativePath.includes('..'),
-  'rawRef must be a safe relative path'
-);
-const rawPath = path.resolve(dataRoot, rawRelativePath);
-assert(
-  rawPath.startsWith(`${path.resolve(dataRoot)}${path.sep}`),
-  'rawRef escaped the trace root'
-);
-const rawStat = await stat(rawPath);
-assert(rawStat.isFile(), 'rawRef must reference a file');
-const rawText = await readFile(rawPath, 'utf8');
-const raw = JSON.parse(rawText);
-assert(raw.callId === rawCall.id, 'raw callId mismatch');
+assert(rawCalls.length === 11, 'manual evidence must contain 11 raw files');
+let rawText = '';
+for (const rawCall of rawCalls) {
+  const rawRelativePath = rawCall.tool.rawRef;
+  assert(
+    !path.isAbsolute(rawRelativePath) && !rawRelativePath.includes('..'),
+    `${rawCall.id}: rawRef must be a safe relative path`
+  );
+  const rawPath = path.resolve(dataRoot, rawRelativePath);
+  assert(
+    rawPath.startsWith(`${path.resolve(dataRoot)}${path.sep}`),
+    `${rawCall.id}: rawRef escaped the trace root`
+  );
+  const rawStat = await stat(rawPath);
+  assert(rawStat.isFile(), `${rawCall.id}: rawRef must reference a file`);
+  const currentRawText = await readFile(rawPath, 'utf8');
+  const raw = JSON.parse(currentRawText);
+  assert(raw.callId === rawCall.id, `${rawCall.id}: raw callId mismatch`);
+  rawText += currentRawText;
+}
 
 assert(!sensitivePattern.test(traceText), 'trace contains a sensitive pattern');
 assert(!sensitivePattern.test(rawText), 'raw contains a sensitive pattern');
@@ -122,6 +130,10 @@ const result = {
   callCount: trace.calls.length,
   modelCallCount: trace.calls.filter((call) => call.type === 'model').length,
   toolCallCount: trace.calls.filter((call) => call.type === 'tool').length,
+  rawFileCount: rawCalls.length,
+  parallelRelationCount: trace.relations.filter(
+    (relation) => relation.kind === 'parallel'
+  ).length,
   calls: calls.map((call) => ({
     id: call.id,
     type: call.type,
@@ -131,7 +143,7 @@ const result = {
   })),
   checksums: {
     trace: sha256(traceText),
-    raw: sha256(rawText)
+    rawFiles: sha256(rawText)
   }
 };
 

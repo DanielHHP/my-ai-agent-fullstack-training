@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_04_E4UiqPA0etr1hUgeNB6e8097",
+  "content": {
+    "arguments": {
+      "path": "test/order-pipeline.test.js",
+      "offset": 1,
+      "limit": 200
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "import assert from 'node:assert/strict';\nimport { readFile } from 'node:fs/promises';\nimport test from 'node:test';\nimport { calculateOrder } from '../src/order-pipeline.js';\n\nconst fixtureUrl = new URL('../fixtures/orders.json', import.meta.url);\nconst fixture = JSON.parse(await readFile(fixtureUrl, 'utf8'));\n\ntest('basic member pays subtotal plus tax', () => {\n  const order = fixture.orders.basic;\n  const result = calculateOrder(\n    order.items,\n    fixture.members.basic,\n    order.taxRate\n  );\n\n  assert.deepEqual(result, {\n    subtotal: 120,\n    discounted: 120,\n    tax: 9.6,\n    total: 129.6\n  });\n});\n\ntest('gold member receives fifteen percent discount', () => {\n  const order = fixture.orders.gold;\n  const result = calculateOrder(\n    order.items,\n    fixture.members.gold,\n    order.taxRate\n  );\n\n  assert.deepEqual(result, {\n    subtotal: 200,\n    discounted: 170,\n    tax: 13.6,\n    total: 183.6\n  });\n});\n\ntest('calculation does not mutate fixture items', () => {\n  const order = fixture.orders.gold;\n  const snapshot = structuredClone(order.items);\n\n  calculateOrder(order.items, fixture.members.gold, order.taxRate);\n\n  assert.deepEqual(order.items, snapshot);\n});\n\n"
+        }
+      ],
+      "details": null,
+      "structuredContent": "import assert from 'node:assert/strict';\nimport { readFile } from 'node:fs/promises';\nimport test from 'node:test';\nimport { calculateOrder } from '../src/order-pipeline.js';\n\nconst fixtureUrl = new URL('../fixtures/orders.json', import.meta.url);\nconst fixture = JSON.parse(await readFile(fixtureUrl, 'utf8'));\n\ntest('basic member pays subtotal plus tax', () => {\n  const order = fixture.orders.basic;\n  const result = calculateOrder(\n    order.items,\n    fixture.members.basic,\n    order.taxRate\n  );\n\n  assert.deepEqual(result, {\n    subtotal: 120,\n    discounted: 120,\n    tax: 9.6,\n    total: 129.6\n  });\n});\n\ntest('gold member receives fifteen percent discount', () => {\n  const order = fixture.orders.gold;\n  const result = calculateOrder(\n    order.items,\n    fixture.members.gold,\n    order.taxRate\n  );\n\n  assert.deepEqual(result, {\n    subtotal: 200,\n    discounted: 170,\n    tax: 13.6,\n    total: 183.6\n  });\n});\n\ntest('calculation does not mutate fixture items', () => {\n  const order = fixture.orders.gold;\n  const snapshot = structuredClone(order.items);\n\n  calculateOrder(order.items, fixture.members.gold, order.taxRate);\n\n  assert.deepEqual(order.items, snapshot);\n});\n\n"
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

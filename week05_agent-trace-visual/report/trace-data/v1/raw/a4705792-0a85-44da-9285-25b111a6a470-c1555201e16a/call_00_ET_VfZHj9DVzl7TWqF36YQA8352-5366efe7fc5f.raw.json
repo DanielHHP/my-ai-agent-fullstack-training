@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_00_ET_VfZHj9DVzl7TWqF36YQA8352",
+  "content": {
+    "arguments": {
+      "path": ".",
+      "limit": 100
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "fixtures/\npackage.json\nREADME.md\nsrc/\ntest/"
+        }
+      ],
+      "details": null
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}

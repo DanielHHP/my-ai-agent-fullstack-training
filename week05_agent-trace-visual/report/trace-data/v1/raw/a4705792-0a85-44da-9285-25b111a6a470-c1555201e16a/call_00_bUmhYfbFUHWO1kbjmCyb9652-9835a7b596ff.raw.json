@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "callId": "call_00_bUmhYfbFUHWO1kbjmCyb9652",
+  "content": {
+    "arguments": {
+      "command": "cd <home>/code/ai_agent/ai_agent_training/my-ai-agent-fullstack-training/week05_agent-trace-visual/report/demo-workspace && npm test 2>&1 | tail -40",
+      "timeout": 120
+    },
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "ℹ tests 3\nℹ suites 0\nℹ pass 2\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 128.627309\n\n✖ failing tests:\n\ntest at test/order-pipeline.test.js:25:1\n✖ gold member receives fifteen percent discount (1.408238ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   discounted: 185,\n  -   discounted: 170,\n      subtotal: 200,\n  +   tax: 14.8,\n  +   total: 199.8\n  -   tax: 13.6,\n  -   total: 183.6\n    }\n  \n      at TestContext.<anonymous> (file://<home>/code/ai_agent/ai_agent_training/my-ai-agent-fullstack-training/week05_agent-trace-visual/report/demo-workspace/test/order-pipeline.test.js:33:10)\n      at Test.runInAsyncScope (node:async_hooks:228:14)\n      at Test.run (node:internal/test_runner/test:1118:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)\n      at Test.postRun (node:internal/test_runner/test:1247:19)\n      at Test.run (node:internal/test_runner/test:1175:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { subtotal: 200, discounted: 185, tax: 14.8, total: 199.8 },\n    expected: { subtotal: 200, discounted: 170, tax: 13.6, total: 183.6 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n"
+        }
+      ],
+      "details": null,
+      "structuredContent": {
+        "output": "ℹ tests 3\nℹ suites 0\nℹ pass 2\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 128.627309\n\n✖ failing tests:\n\ntest at test/order-pipeline.test.js:25:1\n✖ gold member receives fifteen percent discount (1.408238ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   discounted: 185,\n  -   discounted: 170,\n      subtotal: 200,\n  +   tax: 14.8,\n  +   total: 199.8\n  -   tax: 13.6,\n  -   total: 183.6\n    }\n  \n      at TestContext.<anonymous> (file://<home>/code/ai_agent/ai_agent_training/my-ai-agent-fullstack-training/week05_agent-trace-visual/report/demo-workspace/test/order-pipeline.test.js:33:10)\n      at Test.runInAsyncScope (node:async_hooks:228:14)\n      at Test.run (node:internal/test_runner/test:1118:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)\n      at Test.postRun (node:internal/test_runner/test:1247:19)\n      at Test.run (node:internal/test_runner/test:1175:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { subtotal: 200, discounted: 185, tax: 14.8, total: 199.8 },\n    expected: { subtotal: 200, discounted: 170, tax: 13.6, total: 183.6 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+        "truncated": false,
+        "exit_code": 0,
+        "wall_time_seconds": 0.6
+      }
+    },
+    "redactedFields": [],
+    "truncated": false
+  },
+  "truncated": false
+}
