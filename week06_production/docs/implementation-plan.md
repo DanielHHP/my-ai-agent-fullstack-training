@@ -5,11 +5,12 @@
 | 项目 | 内容 |
 |---|---|
 | 文档类型 | 施工任务拆解与执行计划 |
-| 文档版本 | `1.0` |
-| 计划状态 | 待用户检查，尚未开始施工 |
+| 文档版本 | `1.1` |
+| 计划状态 | 施工完成，最终验收通过 |
 | 需求依据 | [项目需求说明](./project-requirements.md) |
 | 技术依据 | [技术方案设计](./technical-design.md) |
 | 整理日期 | 2026-11-27 |
+| 最后更新 | 2026-11-28 |
 | 适用范围 | 当前 `week06_production` 目录 |
 
 ## 2. 计划目标
@@ -32,15 +33,13 @@
 | P-02 | 技术方案设计 | 已完成 |
 | P-03 | 同步/异步、DeepSeek、PI 版本、SSE、工具权限、Docker 镜像范围确认 | 已完成 |
 
-### 3.2 尚未开始
+### 3.2 施工与验收结果
 
-- Agent 应用代码。
-- Agent 测试。
-- Dockerfile 与镜像构建配置。
-- LiteLLM、Prometheus、Grafana 配置。
-- Docker Compose 编排。
-- 真实模型调用与端到端验收。
-- README、check.md 和 Grafana 截图。
+- Agent 应用、26 项自动化测试、Dockerfile 和 Compose 编排已完成。
+- LiteLLM、Prometheus、Grafana 配置已通过四容器集成验证。
+- DeepSeek 真实同步、异步、SSE、超时继续执行链路已通过。
+- `README.md`、`check.md`、Grafana Dashboard 截图和脱敏检查已完成。
+- 已执行保留数据卷的停止、重建和最终复验。
 
 ## 4. 施工范围
 
@@ -73,19 +72,19 @@
 
 | 任务 | 名称 | 主要交付物 | 依赖 | 状态 |
 |---|---|---|---|---|
-| T01 | Agent 工程基础 | TypeScript 工程、依赖锁、配置骨架 | P-03 | 未开始 |
-| T02 | LiteLLM 与 DeepSeek 接入 | LiteLLM 配置、直连验证 | T01 | 未开始 |
-| T03 | PI 运行时集成 | PI 会话、事件映射、超时与清理 | T01、T02 | 未开始 |
-| T04 | 运行状态、存储与队列 | 运行模型、文件存储、FIFO 队列、恢复 | T01 | 未开始 |
-| T05 | Agent HTTP 接口 | 健康、同步/异步提交、运行查询 | T03、T04 | 未开始 |
-| T06 | SSE 事件流 | 事件持久化、实时推送、重连重放 | T03、T04 | 未开始 |
-| T07 | Agent 指标 | `/metrics`、运行计数、耗时、队列指标 | T04 | 未开始 |
-| T08 | Agent 镜像 | 多阶段 Dockerfile、非 root、忽略规则 | T01、T05、T06、T07 | 未开始 |
-| T09 | Prometheus | 三目标抓取、Bearer token、持久化 | T02、T07 | 未开始 |
-| T10 | Grafana | 数据源、Dashboard、持久化 | T09 | 未开始 |
-| T11 | Compose 集成 | 四服务编排、网络、卷、环境变量 | T02、T08、T09、T10 | 未开始 |
-| T12 | 端到端验收 | 真实调用、监控数据、重建复验 | T11 | 未开始 |
-| T13 | 交付材料收尾 | README、check.md、脱敏检查 | T12 | 未开始 |
+| T01 | Agent 工程基础 | TypeScript 工程、依赖锁、配置骨架 | P-03 | 已完成 |
+| T02 | LiteLLM 与 DeepSeek 接入 | LiteLLM 配置、直连验证 | T01 | 已完成 |
+| T03 | PI 运行时集成 | PI 会话、事件映射、超时与清理 | T01、T02 | 已完成 |
+| T04 | 运行状态、存储与队列 | 运行模型、文件存储、FIFO 队列、恢复 | T01 | 已完成 |
+| T05 | Agent HTTP 接口 | 健康、同步/异步提交、运行查询 | T03、T04 | 已完成 |
+| T06 | SSE 事件流 | 事件持久化、实时推送、重连重放 | T03、T04 | 已完成 |
+| T07 | Agent 指标 | `/metrics`、运行计数、耗时、队列指标 | T04 | 已完成 |
+| T08 | Agent 镜像 | 多阶段 Dockerfile、非 root、忽略规则 | T01、T05、T06、T07 | 已完成 |
+| T09 | Prometheus | 三目标抓取、Bearer token、持久化 | T02、T07 | 已完成，三目标 `UP` |
+| T10 | Grafana | 数据源、Dashboard、持久化 | T09 | 已完成，四面板自动加载 |
+| T11 | Compose 集成 | 四服务编排、网络、卷、环境变量 | T02、T08、T09、T10 | 已完成，四容器健康 |
+| T12 | 端到端验收 | 真实调用、监控数据、重建复验 | T11 | 已完成 |
+| T13 | 交付材料收尾 | README、check.md、脱敏检查 | T12 | 已完成 |
 
 ## 6. 详细任务与工作包
 
@@ -334,6 +333,7 @@
 | WP13.4 | 整理截图 | `docs/evidence/grafana-dashboard.png` | 至少两个面板有非零数据 |
 | WP13.5 | 执行密钥与交付检查 | 文件名、变量名、镜像层、材料脱敏结论 | 无密钥、无 `.env`、无未脱敏日志 |
 | WP13.6 | 最终检查 | 文件清单、测试结果、验收映射 | 所有必验项有对应证据 |
+| WP13.7 | 对比 GHCR 代理速度 | README 中的实测结果与实际镜像来源 | 使用相同 layer 可重复测速，并说明 Grafana 不适用 GHCR 代理 |
 
 任务门禁：
 
@@ -421,22 +421,19 @@ T11 → T12 → T13
 | 8765 端口被占用 | Grafana 无法启动 | 通过 `GRAFANA_PORT` 切换 |
 | 镜像体积过大 | 构建和启动缓慢 | 多阶段构建、精简运行依赖、`.dockerignore` |
 
-## 12. 批准后首个执行批次
+## 12. 最终完成记录
 
-获得施工批准后，首批只执行 T01：
+| 检查项 | 最终结果 |
+|---|---|
+| TypeScript 类型检查与构建 | 通过 |
+| 自动化测试 | 26 项通过 |
+| 四容器健康 | `gateway`、`agent`、`prometheus`、`grafana` 全部 `healthy` |
+| Prometheus targets | `gateway`、`agent`、`prometheus` 全部 `UP` |
+| DeepSeek 真实调用 | Gateway 和 Agent 均返回非空回答 |
+| 同步/异步/SSE | 全部通过；SSE 状态、增量、终态和重放已验证 |
+| Grafana | 数据源健康，四个面板加载，至少三个面板非零 |
+| 重建复验 | `down` 后保留数据卷重建成功，随后再次完成真实调用 |
+| 安全检查 | Git 和构建上下文未包含 `.env` 或真实密钥 |
+| GHCR 代理测速 | `ghcr.nju.edu.cn` 在当前网络下明显快于 `ghcr.1ms.run` |
 
-1. 创建 `agent/` 工程结构。
-2. 锁定 PI `1.5.2`、Node 版本和运行依赖。
-3. 建立 TypeScript、测试、类型检查和构建脚本。
-4. 建立配置模块和最小 Fastify 服务骨架。
-5. 输出 T01 检查结果，然后再进入 T02。
-
-## 13. 计划批准门禁
-
-当前状态为“待用户检查”。在用户明确批准本计划前：
-
-- 不创建 Agent 工程实现。
-- 不编写 Dockerfile 或 Compose。
-- 不拉取或启动容器。
-- 不调用 DeepSeek。
-- 仅继续修改需求、技术方案或本施工计划文档。
+可复现的验收细节、运行 ID、指标值和截图索引见仓库根目录 [`check.md`](../check.md)。

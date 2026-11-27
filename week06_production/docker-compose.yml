@@ -1,0 +1,145 @@
+name: week06-production
+
+services:
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    image: week06-litellm:1.111.0
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?OPENAI_API_KEY is required}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-4000}:4000"
+    volumes:
+      - ./config/litellm/config.yaml:/app/config/config.yaml:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - app
+
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    image: week06-pi-agent:local
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      GATEWAY_BASE_URL: http://gateway:4000
+      GATEWAY_API_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
+      AGENT_DATA_DIR: /data
+      PI_AGENT_DIR: /data/.pi-agent
+      PI_MODELS_PATH: /app/config/pi/models.json
+      PI_MODEL_PROVIDER: ${PI_MODEL_PROVIDER:-litellm}
+      PI_MODEL_ID: ${PI_MODEL_ID:-deepseek-flash}
+      AGENT_MAX_CONCURRENCY: ${AGENT_MAX_CONCURRENCY:-4}
+      AGENT_MAX_QUEUE_SIZE: ${AGENT_MAX_QUEUE_SIZE:-100}
+      AGENT_WAIT_TIMEOUT_MAX_MS: ${AGENT_WAIT_TIMEOUT_MAX_MS:-120000}
+      AGENT_RUN_TIMEOUT_MS: ${AGENT_RUN_TIMEOUT_MS:-300000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8080}:8080"
+    volumes:
+      - agent_data:/data
+      - ./config/pi/models.json:/app/config/pi/models.json:ro
+      - agent_workspace:/workspace
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - app
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.16.0
+    entrypoint:
+      - /bin/sh
+    command:
+      - /etc/prometheus/entrypoint.sh
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/prometheus/entrypoint.sh:/etc/prometheus/entrypoint.sh:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      gateway:
+        condition: service_healthy
+      agent:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:9090/-/healthy
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - app
+
+  grafana:
+    build:
+      context: ./grafana
+      dockerfile: Dockerfile
+    image: week06-grafana:13.3.2
+    environment:
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+      GF_SERVER_HTTP_PORT: "8765"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-8765}:8765"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8765/api/health
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - app
+
+volumes:
+  agent_data:
+  agent_workspace:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  app:
+    driver: bridge

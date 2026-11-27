@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+
+agent/node_modules/
+agent/dist/
+agent/coverage/
+
+data/
+config/prometheus/gateway-token
+
+*.log
+.DS_Store

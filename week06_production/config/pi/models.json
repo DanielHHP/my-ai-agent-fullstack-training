@@ -1,0 +1,24 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "litellm": {
+      "name": "LiteLLM Gateway",
+      "baseUrl": "http://gateway:4000/v1",
+      "api": "openai-completions",
+      "apiKey": "$GATEWAY_API_KEY",
+      "authHeader": true,
+      "models": [
+        {
+          "id": "deepseek-flash",
+          "name": "DeepSeek Flash via LiteLLM",
+          "input": ["text"],
+          "contextWindow": 128000,
+          "maxTokens": 2048,
+          "samplingParams": {
+            "temperature": 0.2
+          }
+        }
+      ]
+    }
+  }
+}

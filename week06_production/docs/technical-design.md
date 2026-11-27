@@ -619,9 +619,9 @@ Docker 镜像配置属于本期施工范围，具体包括：
 | 镜像 | 本期工作 |
 |---|---|
 | Agent 自建镜像 | 编写多阶段 Dockerfile；先执行 `npm ci` 并构建 TypeScript，再生成运行镜像；使用非 root 用户；排除宿主 `node_modules`、`.env` 和凭据文件 |
-| LiteLLM | 使用固定版本的官方镜像；以只读方式挂载模型配置；通过环境变量注入密钥 |
+| LiteLLM | 使用固定版本 `litellm[proxy]==1.111.0` 在 Python 3.12 镜像中自建；依赖通过阿里云 PyPI 镜像安装；以只读方式挂载模型配置；通过环境变量注入密钥 |
 | Prometheus | 使用固定版本镜像；提供配置和 token 初始化 entrypoint；必要时构建仅包含启动脚本的最小派生镜像 |
-| Grafana | 使用固定版本镜像；挂载 provisioning、Dashboard 和持久化目录 |
+| Grafana | 基于固定版本 Docker Hub 镜像派生本地镜像，加入静态 BusyBox `wget` 用于健康检查；挂载 provisioning、Dashboard 和持久化目录 |
 
 本期不包含：
 
@@ -683,6 +683,20 @@ Agent 健康检查优先使用 Node 自带 `fetch`，避免为了 `curl` 额外�
 ### 14.6 镜像版本
 
 LiteLLM、Prometheus、Grafana 镜像必须锁定经过验证的版本标签或 digest，禁止使用浮动 `latest`。最终版本写入 README。
+
+### 14.7 镜像下载源落地
+
+实际使用的固定来源为：
+
+- Agent：`public.ecr.aws/docker/library/node:24.19.0-bookworm-slim`。
+- Gateway：`public.ecr.aws/docker/library/python:3.12-slim`，PyPI 使用 `https://mirrors.aliyun.com/pypi/simple/`。
+- Prometheus：`quay.io/prometheus/prometheus:v3.16.0`。
+- Grafana：`docker.m.daocloud.io/grafana/grafana:13.3.2`。
+- Grafana 健康检查工具：`public.ecr.aws/docker/library/busybox:1.37.0-musl`。
+
+本地曾评估两个 GHCR 代理。使用相同公共 OCI layer（3,868,537 字节）连续下载 4 轮，`ghcr.nju.edu.cn` 平均约 0.90 秒、5.89 MB/s，`ghcr.1ms.run` 平均约 3.87 秒、1.02 MB/s；本轮优先选择前者。该结果只代表当前网络，后续使用 GHCR 时应重新测速并校验 digest。
+
+Grafana 基础镜像来自 Docker Hub，GHCR 代理不适用于该镜像。Gateway 使用本地自建固定版本镜像，从而避免 GHCR 图片拉取阻塞构建。
 
 ## 15. 配置与密钥设计
 

@@ -1,0 +1,5 @@
+.env
+.env.*
+*.tar.gz
+*.log
+.DS_Store

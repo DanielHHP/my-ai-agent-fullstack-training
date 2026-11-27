@@ -1,0 +1,14 @@
+model_list:
+  - model_name: deepseek-flash
+    litellm_params:
+      model: openai/deepseek-flash
+      api_base: https://api.deepseek.com
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 280
+
+litellm_settings:
+  drop_params: true
+  callbacks: ["prometheus"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
