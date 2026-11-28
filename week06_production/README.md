@@ -63,6 +63,21 @@ Gateway 和 Grafana 均构建为本地固定版本镜像，不依赖运行时从
 
 代理速度会随网络、缓存和节点变化，使用镜像代理时应校验镜像 digest。上述测速只用于当前环境选源，不改变项目固定的版本标签。
 
+## 最终验收结果
+
+| 检查项 | 实际结果 |
+|---|---|
+| Docker Compose | 四服务均为 `healthy` |
+| 四个宿主机探针 | 全部返回 HTTP 200 |
+| Prometheus targets | `gateway`、`agent`、`prometheus` 三个任务均为 `UP` |
+| DeepSeek 真实调用 | Gateway 直连和 Agent 链路均返回非空回答 |
+| Agent 接口 | 同步、异步、同步超时继续执行和 SSE 均通过 |
+| Grafana | 四个面板自动加载，至少三个面板显示非零数据 |
+| 自动化测试 | 26 项通过，失败 0 |
+| 重建复验 | 保留数据卷执行 `down` 和重新构建后再次通过真实调用 |
+
+完整命令、运行 ID、指标前后值和截图见 [`check.md`](./check.md)。
+
 ## 首次配置
 
 在项目根目录复制环境变量模板：
@@ -198,6 +213,24 @@ sum(litellm_proxy_total_requests_metric_total)
 sum(litellm_total_tokens_metric_total)
 ```
 
+验收命令：
+
+```bash
+set -a
+. ./.env
+set +a
+
+curl -fsSL -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  http://127.0.0.1:4000/metrics | rg '^litellm_'
+
+curl -fsS http://127.0.0.1:8080/metrics | rg '^agent_'
+
+curl -fsS 'http://127.0.0.1:9090/api/v1/targets?state=active' \
+  | jq -r '.data.activeTargets[]
+      | [.labels.job, .health, .scrapeUrl]
+      | @tsv'
+```
+
 ## Dashboard
 
 Grafana 启动时自动加载 `PI Agent Overview`，包含：
@@ -228,7 +261,7 @@ GRAFANA_ADMIN_PASSWORD=placeholder \
 docker compose build agent
 ```
 
-镜像使用多阶段构建、独立生产依赖层和 `node` 非 root 用户。最终镜像包含编译产物与生产依赖，不包含测试、宿主 `node_modules`、`.env` 或凭据。
+工程优化位置：`agent/Dockerfile` 使用多阶段构建、独立生产依赖层和 `node` 非 root 用户；`agent/.dockerignore` 排除宿主 `node_modules`、测试、构建产物和 `.env`。最终镜像包含编译产物与生产依赖，不包含测试、宿主 `node_modules`、`.env` 或凭据。
 
 自动化验收当前结果：26 项测试全部通过，类型检查、单元/集成测试和 TypeScript 构建均成功。
 
