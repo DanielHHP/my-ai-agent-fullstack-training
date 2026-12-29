@@ -1,6 +1,6 @@
 {
-  "run_id": "course-b8df77ddba4c49308e01183257e5141a",
-  "started_at": "2026-12-29T00:38:51.040262+00:00",
+  "run_id": "course-f8f10b2644674bb0bc3214a57c284de2",
+  "started_at": "2026-12-29T01:05:31.009396+00:00",
   "status": "completed",
   "case_id": "missing",
   "input_hash": "80ea63f3bf676519612adbc48b52c88d280df792d906acec94402088732fb9b5",
@@ -8,7 +8,7 @@
   "scenario": "normal",
   "fixture_version": "rag-research-fixtures-1.0",
   "fixture_hash": "936d046f6b8a75e1c86984209ad78e6835ad982166977edf76818164c1283d3b",
-  "skill_hash": "895ab9523a54c68c28fc2ab4523d3667fc9585f2ff079dffb9480b868fa1fa59",
+  "skill_hash": "af377c04c4946e908688598b374c41dcc8ecd8d7952cbd59aaa42f896f2ed2ac",
   "skill_policy": {
     "critical_fields": [
       "candidates",
@@ -45,7 +45,7 @@
     "propagate_constraints": true,
     "require_conditions": false
   },
-  "mapping_hash": "87e04387cb08a1ead39e57bd51d21d5cf462967cd0157a1419f15677ee3c6ee2",
+  "mapping_hash": "86aee47ff802e030baf534c97a8c919fd87b09c2ea347a90e2668e09f4197070",
   "claims_hash": null,
   "engine_hash": "121b5d986d4f6c42f59fe031407006d020b96dba5343600ed700b4469c33c567",
   "runtime_config": {
@@ -61,7 +61,7 @@
     "engine": "deterministic-course-workflow"
   },
   "deerflow_reference_commit": "60f4349115b3e49423da544c23ffdccaf56d8bb2",
-  "elapsed_seconds": 0.013921697998739546,
+  "elapsed_seconds": 0.015885496999544557,
   "usage": {
     "input_tokens": null,
     "output_tokens": null,
@@ -71,5 +71,5 @@
   },
   "stop_reason": null,
   "upstream_runs": [],
-  "finished_at": "2026-12-29T00:38:51.052633+00:00"
+  "finished_at": "2026-12-29T01:05:31.022341+00:00"
 }
