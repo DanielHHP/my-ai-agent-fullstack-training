@@ -1,0 +1,50 @@
+{
+  "comparable": true,
+  "mismatches": [],
+  "before_run": "course-0ba82163fe52405ea61a2a8ad486c0c5",
+  "after_run": "course-8ac040ed57ad42568dc64f7e786af3bd",
+  "skill_changed": true,
+  "before_evaluation": {
+    "status": "completed",
+    "hard_checks_passed": true,
+    "errors": [],
+    "structural_score": 9,
+    "max_structural_score": 9,
+    "score_meaning": "三个主张各有条件、理由、证据三项结构；不是语义正确率或模型评分。",
+    "human_review": "pending",
+    "semantic_score": null
+  },
+  "after_evaluation": {
+    "status": "completed",
+    "hard_checks_passed": true,
+    "errors": [],
+    "structural_score": 9,
+    "max_structural_score": 9,
+    "score_meaning": "三个主张各有条件、理由、证据三项结构；不是语义正确率或模型评分。",
+    "human_review": "pending",
+    "semantic_score": null
+  },
+  "elapsed_seconds": [
+    0.0581679200004146,
+    0.06005451599958178
+  ],
+  "usage": [
+    {
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "provider_calls": 0,
+      "measurement": "not_applicable_no_llm_calls"
+    },
+    {
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "provider_calls": 0,
+      "measurement": "not_applicable_no_llm_calls"
+    }
+  ],
+  "decision": "保留 v2（不宣称质量提升）",
+  "rationale": "runs/l04-comparison.json 显示 comparable=true 且 mismatches=[]；除 skill/SKILL.md 中 require_conditions 由 false 改为 true 外，输入、资料、模型模式、映射、证据矩阵、运行参数与引擎条件保持一致。runs/l04-v1/evaluation.json 与 runs/l04-v2/evaluation.json 均为 hard_checks_passed=true、structural_score=9/9、errors=[]；runs/l04-v1/claims.json 的三条主张已有完整 conditions，故本轮同分且无质量改善。runs/l04-budget/stop.json 显示受控预算在 after_plan_before_tools 停止，controlled=true，not_completed 包含 collect、extract、claims、report，目录中未生成 sources.json、report.md 或 report.html。v2 增加缺 conditions 即拒绝的程序门控且本轮未引入退化，因此保留 v2；两版 usage 的 Token 数值均为 null、provider_calls=0。离线单案例，不代表 LLM 总体性能；human_review 仍为 pending，结论仅限课程固定条件。",
+  "scope": "确定性离线回归只验证课程程序及 Skill 策略；不能作为 LLM A/B 质量结论。"
+}

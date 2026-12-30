@@ -50,7 +50,7 @@ DeerFlow 真机模式会把完整 Skill 作为提示内容；需要根据实际�
     }
   ],
   "propagate_constraints": true,
-  "require_conditions": false
+  "require_conditions": true
 }
 ```
 

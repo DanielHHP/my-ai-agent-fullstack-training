@@ -1,0 +1,75 @@
+{
+  "run_id": "course-0ba82163fe52405ea61a2a8ad486c0c5",
+  "started_at": "2026-12-30T15:21:09.073866+00:00",
+  "status": "completed",
+  "case_id": "complete",
+  "input_hash": "0e1c8dd3aa28e2251ba3fbed20419963fdbba7cc780ec57b5f9afee53f557887",
+  "mode": "offline",
+  "scenario": "normal",
+  "fixture_version": "rag-research-fixtures-1.0",
+  "fixture_hash": "936d046f6b8a75e1c86984209ad78e6835ad982166977edf76818164c1283d3b",
+  "skill_hash": "af377c04c4946e908688598b374c41dcc8ecd8d7952cbd59aaa42f896f2ed2ac",
+  "skill_policy": {
+    "critical_fields": [
+      "candidates",
+      "scenario",
+      "cutoff"
+    ],
+    "dimensions": [
+      {
+        "name": "效果",
+        "question": "逐一核查各候选方案在目标场景及指定截止日期前可证实的检索能力、版本差异和基准测试条件；现有资料中的效果证据覆盖哪些指标，哪些业务结果仍缺少实测依据？",
+        "section": "效果分析"
+      },
+      {
+        "name": "部署",
+        "question": "核查各候选方案公开版本支持的运行方式、依赖组件、版本门槛与资源前提；在不同运行方式和业务约束下，哪些部署要求与限制会改变方案可行性？",
+        "section": "部署分析"
+      },
+      {
+        "name": "权限",
+        "question": "核查各候选方案在指定版本中可证实的身份认证、访问控制、数据隔离、权限继承与审计能力；每项能力依赖哪些配置前提，又有哪些安全边界尚未由资料覆盖？",
+        "section": "权限分析"
+      },
+      {
+        "name": "成本",
+        "question": "核查现有资料是否给出候选方案的许可、基础设施、存储、计算与维护成本或计费规则；缺少哪些数量、价格或服务条件，导致哪些成本项目前无法作可比的定量判断？",
+        "section": "成本分析"
+      },
+      {
+        "name": "维护",
+        "question": "核查各候选方案的版本发布与升级路径、兼容性约束、社区或商业支持、监控排障方式和运维负担；哪些维护判断有资料支持，哪些仍需环境实测或长期运行数据验证？",
+        "section": "维护分析"
+      }
+    ],
+    "propagate_constraints": true,
+    "require_conditions": false
+  },
+  "mapping_hash": "86aee47ff802e030baf534c97a8c919fd87b09c2ea347a90e2668e09f4197070",
+  "claims_hash": "0f4aaa0b269fe0fa640b2fdc1a0f6da7d43a550404855579904d57bf1b72b70e",
+  "engine_hash": "121b5d986d4f6c42f59fe031407006d020b96dba5343600ed700b4469c33c567",
+  "runtime_config": {
+    "controlled_budget_tokens": 80,
+    "controlled_timeout_seconds": 2,
+    "offline_workers": 2,
+    "note": "课程受控测试参数，不是 DeerFlow 默认值，也不控制真实模型账单。"
+  },
+  "runtime_config_hash": "e7c5af1c783892d9448b2ecfc91b14631775bab28c3bc6ee38903596f9143b3d",
+  "model_config": {
+    "provider": null,
+    "model": null,
+    "engine": "deterministic-course-workflow"
+  },
+  "deerflow_reference_commit": "60f4349115b3e49423da544c23ffdccaf56d8bb2",
+  "elapsed_seconds": 0.0581679200004146,
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "total_tokens": null,
+    "provider_calls": 0,
+    "measurement": "not_applicable_no_llm_calls"
+  },
+  "stop_reason": null,
+  "upstream_runs": [],
+  "finished_at": "2026-12-30T15:21:09.129966+00:00"
+}

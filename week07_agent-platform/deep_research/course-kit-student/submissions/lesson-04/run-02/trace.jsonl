@@ -1,0 +1,4 @@
+{"run_id": "course-44488fa05e754bc5b82fcd534432f481", "at": "2026-12-30T15:21:09.087568+00:00", "event": "run_started", "mode": "offline", "scenario": "budget"}
+{"run_id": "course-44488fa05e754bc5b82fcd534432f481", "at": "2026-12-30T15:21:09.090117+00:00", "event": "plan_completed", "status": "ready", "dimension_count": 5}
+{"run_id": "course-44488fa05e754bc5b82fcd534432f481", "at": "2026-12-30T15:21:09.090763+00:00", "event": "controlled_constraint", "kind": "budget", "observed": 100, "limit": 80, "controlled": true, "real_provider_usage": false}
+{"run_id": "course-44488fa05e754bc5b82fcd534432f481", "at": "2026-12-30T15:21:09.093088+00:00", "event": "run_finished", "status": "stopped", "stop_reason": "controlled_budget"}
