@@ -1,0 +1,5 @@
+{"run_id": "course-aaf19f23138c4f778f27ee128900b992", "at": "2026-12-30T15:14:51.457562+00:00", "event": "run_started", "mode": "offline", "scenario": "normal"}
+{"run_id": "course-aaf19f23138c4f778f27ee128900b992", "at": "2026-12-30T15:14:51.465730+00:00", "event": "imported_artifacts", "upstream_run_id": "course-ee516b9110ad4f56b7f2a6eeeb32bd0b", "files": ["input.json", "research_plan.json", "report_outline.md", "sources.json", "extraction.json"]}
+{"run_id": "course-aaf19f23138c4f778f27ee128900b992", "at": "2026-12-30T15:14:51.468420+00:00", "event": "claims_loaded", "origin": "learner_evidence_matrix", "claim_count": 3}
+{"run_id": "course-aaf19f23138c4f778f27ee128900b992", "at": "2026-12-30T15:14:51.476508+00:00", "event": "reports_generated", "formats": ["Markdown", "HTML"], "result_hash": "39bec5b892f9c3be4d7d3a14c71103d8933122202d84d83fa7550874480594e5"}
+{"run_id": "course-aaf19f23138c4f778f27ee128900b992", "at": "2026-12-30T15:14:51.477818+00:00", "event": "run_finished", "status": "completed", "stop_reason": null}
