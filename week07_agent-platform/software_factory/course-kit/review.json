@@ -1,0 +1,12 @@
+[
+  {
+    "finding_id": "R1",
+    "file": "work/lesson-03/app/tickets.py",
+    "line": 16,
+    "ac": "AC1, AC2, AC3",
+    "severity": "none",
+    "reason": "审查确认 priority 校验与筛选位于 total 和分页之前；未传参数保持原行为，合法值过滤且在 tenant 范围内生效，非法值返回 INVALID_PRIORITY。未发现需要修复的问题。",
+    "disposition": "no_change_required",
+    "evidence_ref": "runs/l3-tests/tests.json"
+  }
+]
