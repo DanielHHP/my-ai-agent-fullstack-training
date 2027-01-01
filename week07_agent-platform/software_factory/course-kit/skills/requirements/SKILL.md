@@ -7,6 +7,7 @@ description: 将工单筛选需求整理为需求对象 任务依赖和验收映
 
 保留原始请求、范围和版本。把 AC1 至 AC3 映射到可观察的测试。
 遇到影响验收的未知条件应明确记录。不得自行扩大范围或直接实现代码。
+关键条件未确认时记录问题，不进入实现。
 输出 requirement.json、tasks.json、acceptance-map.json；只在关键条件确认后交接。
 
 ## 学生编辑区
@@ -16,5 +17,5 @@ description: 将工单筛选需求整理为需求对象 任务依赖和验收映
 把规则写成自然语言指令，并由应用检查输出。
 
 ```course-rules
-{"ask_when_missing": false}
+{"ask_when_missing": true}
 ```
