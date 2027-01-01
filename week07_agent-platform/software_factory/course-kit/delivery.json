@@ -1,0 +1,27 @@
+{
+  "requirement_id": "REQ-01",
+  "task_id": "T6",
+  "execution_mode": "replay",
+  "run_id": null,
+  "base_sha": null,
+  "commit_sha": null,
+  "source_digest": "9cc5002550f483ac986f92ee2e99fff68e5e5ed705c3ead78fbd1c4806e7b7c2",
+  "pr_url": null,
+  "pr_head_sha": null,
+  "observed_pr_head_sha": null,
+  "tested_sha": null,
+  "tested_sha_relation": null,
+  "checkout_log_ref": null,
+  "ci_status": null,
+  "ci_conclusion": null,
+  "required_checks": [
+    "quality"
+  ],
+  "checks": [],
+  "review_ref": "review.json",
+  "local_test_ref": "runs/l3-tests/tests.json",
+  "observed_at": "2027-01-01T13:47:38.792273+00:00",
+  "open_items": [
+    "离线模式未执行真实 GitHub PR 查询与 CI 联调，真实 PR head、测试 SHA 和必需检查结果待验证"
+  ]
+}

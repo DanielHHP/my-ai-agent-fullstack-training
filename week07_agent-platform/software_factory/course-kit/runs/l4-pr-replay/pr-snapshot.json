@@ -1,0 +1,10 @@
+{
+  "execution_mode": "replay",
+  "source": "offline_mode_no_github_query",
+  "command": null,
+  "pr": null,
+  "pr_head_sha": null,
+  "tested_sha": null,
+  "checks": [],
+  "note": "本次按离线模式验收，未执行真实 GitHub PR 查询；真实 PR head、测试 SHA 和 CI 检查结果待验证。"
+}
