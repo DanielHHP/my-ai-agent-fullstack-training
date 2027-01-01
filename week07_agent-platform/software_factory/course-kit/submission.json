@@ -1,0 +1,138 @@
+{
+  "student_id": null,
+  "lesson": "1-4",
+  "minutes_used": 30,
+  "execution_mode": "offline",
+  "input_refs": [
+    "fixtures/cases/complete.json",
+    "fixtures/cases/missing.json",
+    "fixtures/cases/change.json",
+    "checkpoints/C1/requirement.json",
+    "checkpoints/C1/tasks.json",
+    "checkpoints/C1/acceptance-map.json",
+    "fixtures/github/allowed.json",
+    "fixtures/github/missing-mention.json",
+    "fixtures/github/unauthorized.json",
+    "work/lesson-03/fixtures/tickets.json",
+    "fixtures/review-sample.json",
+    "fixtures/review-input.py.txt"
+  ],
+  "artifact_refs": [
+    "skills/requirements/SKILL.md",
+    "runs/l1-complete/",
+    "runs/l1-missing/",
+    "runs/l1-change/",
+    "roles/product.json",
+    "runs/l2-allowed/",
+    "runs/l2-negative/",
+    "runs/l2-unauthorized/",
+    "runs/l2-handoff/handoff.json",
+    "work/lesson-03/app/tickets.py",
+    "review.json",
+    "runs/l3-baseline/",
+    "runs/l3-tests/",
+    "runs/l3-version/snapshot.json",
+    "skills/review-v1/SKILL.md",
+    "skills/review-v2/SKILL.md",
+    "runs/l4-v1/evaluation.json",
+    "runs/l4-v2/evaluation.json",
+    "runs/l4-compare/comparison.json",
+    "runs/l4-pr-replay/pr-snapshot.json",
+    "delivery.json"
+  ],
+  "criteria_results": [
+    {
+      "id": "L1-C1",
+      "criterion": "complete 样例 ready 且允许值为 low/medium/high",
+      "status": "passed",
+      "evidence": "runs/l1-complete/"
+    },
+    {
+      "id": "L1-C2",
+      "criterion": "missing 样例 needs_clarification 并保留问题",
+      "status": "passed",
+      "evidence": "runs/l1-missing/"
+    },
+    {
+      "id": "L1-C3",
+      "criterion": "change 样例 version=2 且仅在独立案例包含 urgent",
+      "status": "passed",
+      "evidence": "runs/l1-change/"
+    },
+    {
+      "id": "L2-C1",
+      "criterion": "产品角色只保留 repo.read/artifact.write 且禁止绕过 mention",
+      "status": "passed",
+      "evidence": "roles/product.json"
+    },
+    {
+      "id": "L2-C2",
+      "criterion": "合法作者与 mention 事件被接受",
+      "status": "passed",
+      "evidence": "runs/l2-allowed/event-result.json"
+    },
+    {
+      "id": "L2-C3",
+      "criterion": "缺失 mention 被拒绝为 missing_mention",
+      "status": "passed",
+      "evidence": "runs/l2-negative/event-result.json"
+    },
+    {
+      "id": "L2-C4",
+      "criterion": "未授权作者被拒绝为 unauthorized_author",
+      "status": "passed",
+      "evidence": "runs/l2-unauthorized/event-result.json"
+    },
+    {
+      "id": "L2-C5",
+      "criterion": "基于 C1 的 handoff 状态为 ready 并包含版本与三个产物引用",
+      "status": "passed",
+      "evidence": "runs/l2-handoff/handoff.json"
+    },
+    {
+      "id": "L3-C1",
+      "criterion": "priority 校验、筛选顺序、租户隔离、排序与分页满足 AC1-AC3",
+      "status": "passed",
+      "evidence": "work/lesson-03/app/tickets.py"
+    },
+    {
+      "id": "L3-C2",
+      "criterion": "6 项 baseline 通过",
+      "status": "passed",
+      "evidence": "runs/l3-baseline/tests.json"
+    },
+    {
+      "id": "L3-C3",
+      "criterion": "12 项全量测试通过、errors=0、skipped=0、unchanged_during_test=true",
+      "status": "passed",
+      "evidence": "runs/l3-tests/tests.json"
+    },
+    {
+      "id": "L3-C4",
+      "criterion": "source_digest 与逐文件 SHA-256 快照和测试代码一致",
+      "status": "passed",
+      "evidence": "runs/l3-version/snapshot.json"
+    },
+    {
+      "id": "L4-C1",
+      "criterion": "V1/V2 仅改变 require_negative_assertion；comparable=true 且缺口由漏检变为检出",
+      "status": "passed",
+      "evidence": "runs/l4-compare/comparison.json"
+    },
+    {
+      "id": "L4-C2",
+      "criterion": "PR/CI 与交付记录按离线模式如实标注",
+      "status": "pending_real_validation",
+      "evidence": "runs/l4-pr-replay/pr-snapshot.json; delivery.json"
+    }
+  ],
+  "open_items": [
+    "student_id 尚未填写",
+    "第 2 课未执行真实 GitHub/DeerFlow 事件投递；runs/l2-* 为 offline_event_replay，真实接入待验证",
+    "第 3 课采用 manual_code_edit + local_python_tests，未使用真实 ACP",
+    "第 4 课未查询真实 GitHub PR/CI；delivery.json 为 replay 记录，record_complete=true、delivery_passed=false，真实 PR head、tested_sha 和 CI 结果待验证",
+    "第 4 课为确定性规则对比，未执行真实 Agent 对比，未填写 live-evaluation.json",
+    "仓库中缺少文档引用的 docs/ACCEPTANCE.csv；当前 criteria_results 依据飞书四课验收章节及实际执行证据填写，待取得原文件后逐条映射",
+    "若提交平台只读取 Git 内容，需要将 submission.json 引用的离线证据额外打包，或对不可再生文件做最小范围 Git 例外追踪"
+  ]
+}
